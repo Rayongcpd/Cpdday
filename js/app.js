@@ -666,6 +666,32 @@ async function confirmBooking() {
                 showToast('บันทึกข้อมูลสำเร็จ!', 'success');
                 openOrderSuccessModal(assignedId, totalAmount, bookingPin);
             }
+            
+            // Store created booking locally immediately so upload modal and payment table can find it instantly
+            const newBookingObj = {
+                id: assignedId,
+                event_id: window.activeEvent ? window.activeEvent.id : null,
+                created_at: new Date().toISOString(),
+                coop_name: coopName,
+                coop_color: selectedColor,
+                coop_color_name: colorNameText,
+                sponsor_amount: sponsorAmount,
+                total_amount: totalAmount,
+                payment_status: 'รอชำระ',
+                proof_url: '',
+                pin: bookingPin,
+                distribution_status: 'ยังไม่แจก',
+                items: items
+            };
+            const cleanAssignedId = String(assignedId).replace(/^'/, '').trim();
+            const existingIdx = allBookings.findIndex(b => String(b.id).replace(/^'/, '').trim() === cleanAssignedId);
+            if (existingIdx >= 0) {
+                allBookings[existingIdx] = Object.assign({}, allBookings[existingIdx], newBookingObj);
+            } else {
+                allBookings.unshift(newBookingObj);
+            }
+            currentPaymentCoop = newBookingObj;
+
             resetForm();
             updatePaymentTable();
             init();
@@ -775,7 +801,9 @@ function closeSecurityModal() { document.getElementById('securityModal').classLi
 function checkBookingPin() {
     const inputPin = document.getElementById('verifyBookingPin').value.trim();
     if (!inputPin) { showToast('กรุณากรอกเบอร์โทรศัพท์', 'error'); return; }
-    if (inputPin === currentPaymentCoop.pin || isAdmin) {
+    const cleanInput = inputPin.replace(/[^0-9]/g, '');
+    const cleanStored = String((currentPaymentCoop && currentPaymentCoop.pin) || '').replace(/[^0-9]/g, '');
+    if (cleanInput === cleanStored || isAdmin) {
         closeSecurityModal();
         if (pinAction === 'edit') proceedToEdit();
         else if (pinAction === 'cancel') confirmCancelBooking();
@@ -808,9 +836,32 @@ function updatePaymentTable() {
 
 function filterPaymentTable(query) { paymentSearchQuery = query; paymentCurrentPage = 1; updatePaymentTable(); }
 function changePaymentPage(direction) { paymentCurrentPage += direction; updatePaymentTable(); }
-function selectPaymentRow(id) { document.querySelectorAll('.payment-row-item').forEach(r => r.classList.remove('bg-indigo-100', 'ring-2', 'ring-inset', 'ring-indigo-500')); const selectedRow = document.querySelector(`.payment-row-item[data-id="${id}"]`); if (selectedRow) selectedRow.classList.add('bg-indigo-100', 'ring-2', 'ring-inset', 'ring-indigo-500'); loadPaymentInfo(id); }
+function selectPaymentRow(id) {
+    const cleanId = String(id || '').replace(/^'/, '').trim();
+    document.querySelectorAll('.payment-row-item').forEach(r => r.classList.remove('bg-indigo-100', 'ring-2', 'ring-inset', 'ring-indigo-500'));
+    const selectedRow = document.querySelector(`.payment-row-item[data-id="${cleanId}"]`) || document.querySelector(`.payment-row-item[data-id="${id}"]`);
+    if (selectedRow) selectedRow.classList.add('bg-indigo-100', 'ring-2', 'ring-inset', 'ring-indigo-500');
+    loadPaymentInfo(cleanId);
+}
 
-function loadPaymentInfo(coopId) { if (!coopId && currentPaymentCoop) coopId = currentPaymentCoop.id; if (!coopId) return; const booking = allBookings.find(b => b.id === coopId); if (!booking) return; currentPaymentCoop = booking; if (isAdmin) renderPaymentInfo(); else { pinAction = 'view_payment'; document.getElementById('verifyBookingPin').value = ''; document.querySelector('#securityModal h3').textContent = 'ยืนยันเบอร์โทรศัพท์เพื่อดูข้อมูล'; document.getElementById('securityModal').classList.remove('hidden'); } }
+function loadPaymentInfo(coopId) {
+    if (!coopId && currentPaymentCoop) coopId = currentPaymentCoop.id;
+    if (!coopId) return;
+    const cleanCoopId = String(coopId).replace(/^'/, '').trim();
+    const booking = allBookings.find(b => String(b.id).replace(/^'/, '').trim() === cleanCoopId);
+    if (!booking) {
+        showToast('ไม่พบข้อมูลการจองรหัส ' + cleanCoopId, 'error');
+        return;
+    }
+    currentPaymentCoop = booking;
+    if (isAdmin) renderPaymentInfo();
+    else {
+        pinAction = 'view_payment';
+        document.getElementById('verifyBookingPin').value = '';
+        document.querySelector('#securityModal h3').textContent = 'ยืนยันเบอร์โทรศัพท์เพื่อดูข้อมูล';
+        document.getElementById('securityModal').classList.remove('hidden');
+    }
+}
 
 function renderPaymentInfo() {
     if (!currentPaymentCoop) return;

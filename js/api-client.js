@@ -32,8 +32,8 @@ const ApiClient = {
     /**
      * Get all booking data
      */
-    async getBookingData() {
-        return await this.request('getBookingData');
+    async getBookingData(eventId) {
+        return await this.request('getBookingData', eventId ? { eventId } : {});
     },
 
     /**
