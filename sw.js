@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'cpdday-shell-v2.2.0';
+const CACHE_VERSION = 'cpdday-shell-v2.3.0';
 
 const CORE_ASSETS = [
     './',
@@ -18,7 +18,9 @@ const CORE_ASSETS = [
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(CACHE_VERSION).then((cache) => cache.addAll(CORE_ASSETS))
+        caches.open(CACHE_VERSION)
+            .then((cache) => cache.addAll(CORE_ASSETS))
+            .then(() => self.skipWaiting())
     );
 });
 
@@ -48,16 +50,10 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(request.url);
 
-    // Never cache Google Apps Script endpoints or Drive thumbnails
-    if (
-        url.hostname.includes('script.google.com') ||
-        url.hostname.includes('script.googleusercontent.com')
-    ) {
+    // Only handle same-origin requests; let browser HTTP cache handle Google Fonts, CDNs, and GAS APIs cleanly
+    if (url.origin !== self.location.origin) {
         return;
     }
-
-    // Only handle http/https requests
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
     // Navigation requests: Network-First, fallback to cached app shell
     if (request.mode === 'navigate') {

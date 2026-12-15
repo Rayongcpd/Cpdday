@@ -147,6 +147,7 @@
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', async () => {
             try {
+                const hadController = Boolean(navigator.serviceWorker.controller);
                 const registration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
 
                 if (registration.waiting) {
@@ -164,7 +165,7 @@
                 });
 
                 navigator.serviceWorker.addEventListener('controllerchange', () => {
-                    if (refreshing) return;
+                    if (!hadController || refreshing) return;
                     refreshing = true;
                     window.location.reload();
                 });

@@ -28,6 +28,11 @@
     -webkit-tap-highlight-color: transparent;
 }
 
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
 html, body {
     margin: 0;
     padding: 0;
@@ -39,6 +44,10 @@ html, body {
     overscroll-behavior-y: contain;
     touch-action: manipulation;
     overflow-x: clip;
+}
+
+button, input, select, textarea {
+    font-family: inherit;
 }
 
 .tabular-nums {
