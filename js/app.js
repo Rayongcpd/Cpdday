@@ -184,7 +184,9 @@ async function init() {
 
 async function refreshData({ silent = false } = {}) {
     const refreshBtn = document.getElementById('refreshBtn');
-    if (refreshBtn) refreshBtn.classList.add('animate-spin');
+    const refreshIcon = refreshBtn?.querySelector('svg');
+    if (refreshBtn) refreshBtn.disabled = true;
+    if (refreshIcon) refreshIcon.classList.add('animate-spin');
     if (!silent) showLoading(true);
 
     try {
@@ -218,7 +220,8 @@ async function refreshData({ silent = false } = {}) {
     } finally {
         showLoading(false);
         document.getElementById('bookingSkeleton')?.classList.add('hidden');
-        if (refreshBtn) refreshBtn.classList.remove('animate-spin');
+        if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+        if (refreshBtn) refreshBtn.disabled = false;
     }
 }
 
