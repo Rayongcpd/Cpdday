@@ -494,13 +494,13 @@ function renderDynamicForm() {
                 </div>
                 <span class="text-xs text-slate-400">เลือก 1 สี</span>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">`;
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">`;
 
     colors.forEach(color => {
         const swatchClass = getColorSwatchClass(color);
         html += `
                 <button type="button" onclick="selectColor('${escapeAttr(color.id)}')"
-                    class="color-card-btn" data-color="${escapeAttr(color.id)}">
+                    class="color-card-btn min-w-0" data-color="${escapeAttr(color.id)}">
                     <span class="w-4 h-4 rounded-full ${escapeAttr(swatchClass)} shrink-0"></span>
                     <span class="font-semibold text-xs sm:text-sm text-slate-800 truncate">${escapeHtml(color.name)}</span>
                     <span class="color-check-icon">✓</span>
@@ -532,7 +532,7 @@ function renderDynamicForm() {
             </div>`;
 
         if (act.type === 'Sizeable') {
-            html += `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">`;
+            html += `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 sm:gap-2.5">`;
             (act.options || []).forEach(option => {
                 html += `
                     <div class="bg-slate-50/70 border border-slate-200 rounded-xl p-2.5 space-y-1.5">
@@ -1394,9 +1394,13 @@ function updateGalleryImage() {
     document.getElementById('totalImages').textContent = currentProofUrls.length;
     const prevBtn = document.getElementById('prevBtn');
     const nextBtn = document.getElementById('nextBtn');
+    const swipeHint = document.getElementById('gallerySwipeHint');
     const multi = currentProofUrls.length > 1;
     prevBtn?.classList.toggle('hidden', !multi);
     nextBtn?.classList.toggle('hidden', !multi);
+    if (swipeHint) {
+        swipeHint.classList.toggle('hidden', !multi);
+    }
 }
 
 function nextImage() {
@@ -1624,8 +1628,10 @@ function changeStatusPage(direction) {
 
 function updatePublicStatusTable() {
     const tbody = document.getElementById('publicStatusTableBody');
-    if (!tbody) return;
-    tbody.innerHTML = '';
+    const cardList = document.getElementById('publicStatusCardList');
+    if (!tbody && !cardList) return;
+    if (tbody) tbody.innerHTML = '';
+    if (cardList) cardList.innerHTML = '';
 
     const statusOrder = { 'รอชำระ': 1, 'รอตรวจสอบ': 2, 'ชำระแล้ว': 3 };
     let filtered = allBookings;
@@ -1661,24 +1667,50 @@ function updatePublicStatusTable() {
     paginationDiv?.classList.toggle('hidden', sorted.length <= CONFIG.ITEMS_PER_PAGE);
 
     if (paginated.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="text-center py-10 text-slate-400 text-xs">ไม่พบข้อมูลการจอง</td></tr>`;
+        if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="4" class="text-center py-10 text-slate-400 text-xs">ไม่พบข้อมูลการจอง</td></tr>`;
+        }
+        if (cardList) {
+            cardList.innerHTML = `<div class="text-center py-10 text-slate-400 text-xs border border-slate-200 rounded-xl bg-white">ไม่พบข้อมูลการจอง</div>`;
+        }
         return;
     }
 
     paginated.forEach(booking => {
+        const bId = cleanId(booking.id);
         let statusClass = 'status-pending';
         if (booking.payment_status === 'ชำระแล้ว') statusClass = 'status-paid';
         else if (booking.payment_status === 'รอตรวจสอบ') statusClass = 'status-reviewing';
 
-        const row = document.createElement('tr');
-        row.className = 'hover:bg-slate-50/80 transition-colors';
-        row.innerHTML = `
-            <td class="p-3 text-slate-500 font-mono text-xs whitespace-nowrap">${escapeHtml(cleanId(booking.id))}</td>
-            <td class="p-3 text-slate-900 font-semibold text-xs sm:text-sm">${escapeHtml(booking.coop_name)}</td>
-            <td class="p-3 text-center text-xs whitespace-nowrap">${getColorBadgeHtml(booking.coop_color)}</td>
-            <td class="p-3 text-center"><span class="status-badge ${statusClass}">${escapeHtml(booking.payment_status)}</span></td>
-        `;
-        tbody.appendChild(row);
+        if (tbody) {
+            const row = document.createElement('tr');
+            row.className = 'hover:bg-slate-50/80 transition-colors';
+            row.innerHTML = `
+                <td class="p-3 text-slate-500 font-mono text-xs whitespace-nowrap">${escapeHtml(bId)}</td>
+                <td class="p-3 text-slate-900 font-semibold text-xs sm:text-sm">${escapeHtml(booking.coop_name)}</td>
+                <td class="p-3 text-center text-xs whitespace-nowrap">${getColorBadgeHtml(booking.coop_color)}</td>
+                <td class="p-3 text-center"><span class="status-badge ${statusClass}">${escapeHtml(booking.payment_status)}</span></td>
+            `;
+            tbody.appendChild(row);
+        }
+
+        if (cardList) {
+            const card = document.createElement('div');
+            card.className = 'border border-slate-200 rounded-xl bg-white p-3.5 space-y-2';
+            card.innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="font-semibold text-sm text-slate-900 leading-snug break-words">${escapeHtml(booking.coop_name)}</p>
+                        <p class="font-mono text-[11px] text-slate-500 mt-0.5">${escapeHtml(bId)}</p>
+                    </div>
+                    <span class="status-badge ${statusClass} shrink-0">${escapeHtml(booking.payment_status)}</span>
+                </div>
+                <div class="flex items-center justify-between text-xs text-slate-600 pt-1.5 border-t border-slate-100">
+                    <span>สีทีม: <strong class="text-slate-800">${getColorBadgeHtml(booking.coop_color)}</strong></span>
+                </div>
+            `;
+            cardList.appendChild(card);
+        }
     });
 }
 
@@ -1810,8 +1842,10 @@ function updateSummaryTab() {
     });
 
     const tbody = document.getElementById('summaryTableBody');
-    if (!tbody) return;
-    tbody.innerHTML = '';
+    const mobileList = document.getElementById('summaryMobileList');
+    if (!tbody && !mobileList) return;
+    if (tbody) tbody.innerHTML = '';
+    if (mobileList) mobileList.innerHTML = '';
 
     let filtered = dateFiltered;
     if (summarySearchQuery) {
@@ -1841,7 +1875,12 @@ function updateSummaryTab() {
     document.getElementById('summaryPagination')?.classList.toggle('hidden', filtered.length <= CONFIG.ITEMS_PER_PAGE);
 
     if (paginated.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="12" class="text-center py-8 text-slate-400">ไม่พบข้อมูลที่ตรงตามเงื่อนไข</td></tr>`;
+        if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="12" class="text-center py-8 text-slate-400">ไม่พบข้อมูลที่ตรงตามเงื่อนไข</td></tr>`;
+        }
+        if (mobileList) {
+            mobileList.innerHTML = `<div class="text-center py-8 text-slate-400 text-xs border border-slate-200 rounded-xl bg-white">ไม่พบข้อมูลที่ตรงตามเงื่อนไข</div>`;
+        }
         return;
     }
 
@@ -1862,39 +1901,81 @@ function updateSummaryTab() {
 
         const isDist = booking.distribution_status === 'แจกแล้ว';
 
-        const row = document.createElement('tr');
-        row.className = 'hover:bg-slate-50/70 transition-colors';
-        row.innerHTML = `
-            <td class="p-3 font-medium text-slate-900 table-sticky-col">${escapeHtml(booking.coop_name)}</td>
-            <td class="p-3 text-center whitespace-nowrap">${getColorBadgeHtml(booking.coop_color)}</td>
-            <td class="p-3 text-center font-semibold text-indigo-700 tabular-nums">${shirtTotal}</td>
-            <td class="p-3 text-center tabular-nums">${flowerTotal}</td>
-            <td class="p-3 text-center tabular-nums">${tableTotal}</td>
-            <td class="p-3 text-center tabular-nums ${booking.sponsor_amount > 0 ? 'text-emerald-700 font-semibold' : 'text-slate-300'}">${booking.sponsor_amount ? Number(booking.sponsor_amount).toLocaleString() : '-'}</td>
-            <td class="p-3 text-center font-bold text-slate-900 tabular-nums">${Number(booking.total_amount || 0).toLocaleString()}</td>
-            <td class="p-3 text-center">
-                <button type="button" onclick="showSizeDetail('${escapeAttr(bId)}')" class="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2.5 py-1 rounded-lg font-medium transition-colors">ดูรายการ</button>
-            </td>
-            <td class="p-3 text-center"><span class="status-badge ${statusClass}">${escapeHtml(booking.payment_status)}</span></td>
-            <td class="p-3 text-center font-mono text-[11px] text-slate-500 ${isAdmin ? '' : 'hidden'}">
-                <div>${escapeHtml(bId)}</div>
-                ${booking.proof_url ? `<button type="button" class="slip-preview-btn text-[11px] text-indigo-700 hover:underline mt-0.5">ดูสลิป</button>` : ''}
-            </td>
-            <td class="p-3 text-center ${isAdmin ? '' : 'hidden'}">
-                <button type="button" onclick="generateCoopPDF('${escapeAttr(bId)}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-semibold transition-colors">PDF</button>
-            </td>
-            <td class="p-3 text-center ${isAdmin ? '' : 'hidden'}">
-                <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                    <input type="checkbox" ${isDist ? 'checked' : ''} onchange="toggleDistributionStatus('${escapeAttr(bId)}', this.checked)" class="w-4 h-4 text-emerald-600 rounded border-slate-300">
-                    <span class="text-[11px] font-semibold ${isDist ? 'text-emerald-700' : 'text-slate-500'}">${isDist ? 'แจกแล้ว' : 'รอรับ'}</span>
-                </label>
-            </td>`;
+        if (tbody) {
+            const row = document.createElement('tr');
+            row.className = 'hover:bg-slate-50/70 transition-colors';
+            row.innerHTML = `
+                <td class="p-3 font-medium text-slate-900 table-sticky-col">${escapeHtml(booking.coop_name)}</td>
+                <td class="p-3 text-center whitespace-nowrap">${getColorBadgeHtml(booking.coop_color)}</td>
+                <td class="p-3 text-center font-semibold text-indigo-700 tabular-nums">${shirtTotal}</td>
+                <td class="p-3 text-center tabular-nums">${flowerTotal}</td>
+                <td class="p-3 text-center tabular-nums">${tableTotal}</td>
+                <td class="p-3 text-center tabular-nums ${booking.sponsor_amount > 0 ? 'text-emerald-700 font-semibold' : 'text-slate-300'}">${booking.sponsor_amount ? Number(booking.sponsor_amount).toLocaleString() : '-'}</td>
+                <td class="p-3 text-center font-bold text-slate-900 tabular-nums">${Number(booking.total_amount || 0).toLocaleString()}</td>
+                <td class="p-3 text-center">
+                    <button type="button" onclick="showSizeDetail('${escapeAttr(bId)}')" class="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2.5 py-1 rounded-lg font-medium transition-colors">ดูรายการ</button>
+                </td>
+                <td class="p-3 text-center"><span class="status-badge ${statusClass}">${escapeHtml(booking.payment_status)}</span></td>
+                <td class="p-3 text-center font-mono text-[11px] text-slate-500 ${isAdmin ? '' : 'hidden'}">
+                    <div>${escapeHtml(bId)}</div>
+                    ${booking.proof_url ? `<button type="button" class="slip-preview-btn text-[11px] text-indigo-700 hover:underline mt-0.5">ดูสลิป</button>` : ''}
+                </td>
+                <td class="p-3 text-center ${isAdmin ? '' : 'hidden'}">
+                    <button type="button" onclick="generateCoopPDF('${escapeAttr(bId)}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-semibold transition-colors">PDF</button>
+                </td>
+                <td class="p-3 text-center ${isAdmin ? '' : 'hidden'}">
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" ${isDist ? 'checked' : ''} onchange="toggleDistributionStatus('${escapeAttr(bId)}', this.checked)" class="w-4 h-4 text-emerald-600 rounded border-slate-300">
+                        <span class="text-[11px] font-semibold ${isDist ? 'text-emerald-700' : 'text-slate-500'}">${isDist ? 'แจกแล้ว' : 'รอรับ'}</span>
+                    </label>
+                </td>`;
 
-        const slipBtn = row.querySelector('.slip-preview-btn');
-        if (slipBtn) {
-            slipBtn.addEventListener('click', () => openGallery(booking.proof_url));
+            const slipBtn = row.querySelector('.slip-preview-btn');
+            if (slipBtn) {
+                slipBtn.addEventListener('click', () => openGallery(booking.proof_url));
+            }
+            tbody.appendChild(row);
         }
-        tbody.appendChild(row);
+
+        if (mobileList) {
+            const card = document.createElement('div');
+            card.className = 'border border-slate-200 rounded-xl bg-white p-3.5 space-y-2.5';
+            card.innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="font-bold text-sm text-slate-900 leading-snug break-words">${escapeHtml(booking.coop_name)}</p>
+                        <p class="font-mono text-[11px] text-slate-400 mt-0.5">${escapeHtml(bId)} · ${getColorBadgeHtml(booking.coop_color)}</p>
+                    </div>
+                    <span class="status-badge ${statusClass} shrink-0">${escapeHtml(booking.payment_status)}</span>
+                </div>
+
+                <div class="grid grid-cols-4 gap-1.5 bg-slate-50 rounded-lg p-2 text-center text-[11px] tabular-nums">
+                    <div><p class="text-slate-400">เสื้อ</p><p class="font-bold text-indigo-700">${shirtTotal}</p></div>
+                    <div><p class="text-slate-400">พาน</p><p class="font-bold text-slate-800">${flowerTotal}</p></div>
+                    <div><p class="text-slate-400">โต๊ะ</p><p class="font-bold text-slate-800">${tableTotal}</p></div>
+                    <div><p class="text-slate-400">รวม (฿)</p><p class="font-bold text-slate-900">${Number(booking.total_amount || 0).toLocaleString()}</p></div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="showSizeDetail('${escapeAttr(bId)}')" class="bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-lg text-xs font-semibold">ดูรายการ</button>
+                        ${isAdmin && booking.proof_url ? `<button type="button" class="mobile-slip-btn bg-sky-50 text-sky-700 px-3 py-1.5 rounded-lg text-xs font-semibold">ดูสลิป</button>` : ''}
+                        ${isAdmin ? `<button type="button" onclick="generateCoopPDF('${escapeAttr(bId)}')" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold">PDF</button>` : ''}
+                    </div>
+                    ${isAdmin ? `
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer py-1">
+                        <input type="checkbox" ${isDist ? 'checked' : ''} onchange="toggleDistributionStatus('${escapeAttr(bId)}', this.checked)" class="w-4 h-4 text-emerald-600 rounded border-slate-300">
+                        <span class="text-xs font-semibold ${isDist ? 'text-emerald-700' : 'text-slate-500'}">${isDist ? 'แจกแล้ว' : 'รอรับ'}</span>
+                    </label>` : ''}
+                </div>
+            `;
+
+            const mobileSlipBtn = card.querySelector('.mobile-slip-btn');
+            if (mobileSlipBtn) {
+                mobileSlipBtn.addEventListener('click', () => openGallery(booking.proof_url));
+            }
+            mobileList.appendChild(card);
+        }
     });
 }
 
@@ -2732,6 +2813,30 @@ document.addEventListener('click', (e) => {
     else if (backdrop.id === 'imageGalleryModal') closeGallery();
     else backdrop.classList.add('hidden');
 });
+
+// ===== Touch Swipe Support for Image Gallery =====
+(function initGallerySwipe() {
+    let touchStartX = 0;
+    let touchStartY = 0;
+    document.addEventListener('DOMContentLoaded', () => {
+        const viewport = document.getElementById('galleryViewport');
+        if (!viewport) return;
+        viewport.addEventListener('touchstart', (e) => {
+            if (!e.touches || e.touches.length !== 1) return;
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+        viewport.addEventListener('touchend', (e) => {
+            if (!e.changedTouches || e.changedTouches.length !== 1) return;
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            const dy = e.changedTouches[0].clientY - touchStartY;
+            if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+                if (dx < 0) nextImage();
+                else prevImage();
+            }
+        }, { passive: true });
+    });
+})();
 
 window.addEventListener('hashchange', syncTabFromHash);
 document.addEventListener('DOMContentLoaded', init);

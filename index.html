@@ -27,26 +27,26 @@
     <script src="https://cdn.tailwindcss.com"></script>
 
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="./css/style.css?v=20261215">
+    <link rel="stylesheet" href="./css/style.css?v=20261215_2">
 
     <!-- html2pdf.js for exporting PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
 </head>
 
 <body class="min-h-full bg-slate-50 text-slate-900">
-    <div id="app" class="flex flex-col min-h-screen w-full">
+    <div id="app" class="flex flex-col min-h-dvh-app w-full">
 
         <!-- Sticky Compact App Header -->
         <header class="app-header sticky top-0 z-30 pt-safe">
-            <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3 min-w-0">
+            <div class="max-w-7xl mx-auto px-safe sm:px-6 lg:px-8 h-14 sm:h-16 app-header-bar flex items-center justify-between gap-2 sm:gap-3">
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-indigo-700 text-white flex items-center justify-center shrink-0 shadow-xs">
                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>
                         </svg>
                     </div>
                     <div class="min-w-0">
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-1.5 sm:gap-2">
                             <h1 id="systemTitle" class="text-sm sm:text-base font-bold text-slate-900 truncate">งานวันสหกรณ์แห่งชาติ</h1>
                             <span class="hidden sm:inline-flex text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-100 px-2 py-0.5 rounded-full shrink-0">ระยอง</span>
                         </div>
@@ -56,32 +56,32 @@
 
                 <!-- Right Controls -->
                 <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    <button id="pwaInstallBtn" onclick="PWA.triggerInstall()" type="button"
-                        class="hidden inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2.5 py-1.5 rounded-lg transition-colors">
-                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <button id="pwaInstallBtn" onclick="PWA.triggerInstall()" type="button" aria-label="ติดตั้งแอป"
+                        class="hidden inline-flex items-center justify-center gap-1.5 min-w-[36px] min-h-[36px] text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2 sm:px-2.5 py-1.5 rounded-lg transition-colors">
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                         <span class="hidden sm:inline">ติดตั้งแอป</span>
                     </button>
 
                     <button id="adminStatusIndicator" onclick="toggleAdmin()" type="button" title="คลิกเพื่อออกจากโหมด Admin"
-                        class="hidden inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2.5 py-1 rounded-full transition-colors">
+                        class="hidden inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2 sm:px-2.5 py-1.5 rounded-full transition-colors">
                         <span>Admin</span>
                     </button>
 
-                    <button id="refreshBtn" onclick="refreshData()" type="button" title="รีเฟรชข้อมูล"
-                        class="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center transition-colors">
+                    <button id="refreshBtn" onclick="refreshData()" type="button" title="รีเฟรชข้อมูล" aria-label="รีเฟรชข้อมูล"
+                        class="w-9 h-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center transition-colors">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
                     </button>
 
-                    <div class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">
+                    <div class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 bg-slate-100 px-2 sm:px-2.5 py-1.5 rounded-full">
                         <span id="networkDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
                         <span id="networkLabel" class="hidden sm:inline">ออนไลน์</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Desktop Navigation Bar -->
+            <!-- Desktop & Tablet Navigation Bar -->
             <div class="hidden md:block border-t border-slate-100 bg-white/70">
-                <div class="max-w-5xl mx-auto px-4 py-1.5 flex items-center gap-1">
+                <div class="max-w-7xl mx-auto px-safe sm:px-6 lg:px-8 py-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar">
                     <button onclick="switchTab('booking')" id="tab-booking" class="desktop-nav-pill active" type="button">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                         <span>จองกิจกรรม</span>
@@ -107,7 +107,7 @@
         </header>
 
         <!-- Slim Status / PWA Banners -->
-        <div class="max-w-5xl w-full mx-auto px-4 space-y-2 pt-3 empty:pt-0">
+        <div class="max-w-7xl w-full mx-auto px-safe sm:px-6 lg:px-8 space-y-2 pt-3 empty:pt-0">
             <div id="offlineBanner" class="hidden bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-3.5 py-2 text-xs flex items-center justify-between gap-2">
                 <span>กำลังทำงานในโหมดออฟไลน์ — แสดงข้อมูลล่าสุดที่บันทึกไว้ในเครื่อง</span>
             </div>
@@ -130,10 +130,10 @@
         </div>
 
         <!-- Main Content Area -->
-        <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-4 md:py-6 pb-36 md:pb-24">
+        <main class="flex-1 w-full max-w-7xl mx-auto px-safe sm:px-6 lg:px-8 py-4 md:py-6 pb-36 md:pb-24">
 
             <!-- TAB 1: Booking Tab -->
-            <section id="content-booking" class="max-w-3xl mx-auto">
+            <section id="content-booking" class="max-w-4xl mx-auto">
 
                 <!-- Initial Skeleton State (prevents Closed banner flash) -->
                 <div id="bookingSkeleton" class="space-y-4">
@@ -187,13 +187,13 @@
                 <!-- Dynamic Booking Form Wrapper -->
                 <div id="bookingFormWrapper" class="hidden space-y-4">
                     <!-- Edit Mode Indicator -->
-                    <div id="editModeBanner" class="hidden bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
-                        <div class="text-xs sm:text-sm">
+                    <div id="editModeBanner" class="hidden bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div class="text-xs sm:text-sm min-w-0">
                             <p class="font-bold text-amber-900">กำลังแก้ไขรายการจอง <span id="editModeBookingId" class="font-mono"></span></p>
                             <p class="text-amber-700">ปรับจำนวนที่ต้องการแล้วกดตรวจสอบข้อมูลเพื่อบันทึก</p>
                         </div>
                         <button onclick="cancelEditBooking()" type="button"
-                            class="text-xs font-semibold text-amber-800 bg-white border border-amber-300 hover:bg-amber-100 px-3 py-1.5 rounded-lg shrink-0 transition-colors">
+                            class="text-xs font-semibold text-amber-800 bg-white border border-amber-300 hover:bg-amber-100 px-3 py-2 rounded-lg shrink-0 self-start sm:self-center transition-colors">
                             ยกเลิกแก้ไข
                         </button>
                     </div>
@@ -205,8 +205,8 @@
             </section>
 
             <!-- Sticky Live Order Summary Bar (visible on booking tab when form is open) -->
-            <div id="liveBookingBar" class="hidden live-booking-bar px-3 sm:px-4">
-                <div class="max-w-3xl mx-auto live-booking-bar-inner rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
+            <div id="liveBookingBar" class="hidden live-booking-bar">
+                <div class="max-w-4xl mx-auto live-booking-bar-inner rounded-2xl px-3.5 sm:px-4 py-2.5 flex items-center justify-between gap-3">
                     <div class="min-w-0">
                         <p class="text-[11px] text-slate-500 truncate">
                             รวม <span id="liveItemCount" class="font-semibold text-slate-700 tabular-nums">0</span> รายการ
@@ -223,7 +223,7 @@
             </div>
 
             <!-- TAB 2: Payment Tab -->
-            <section id="content-payment" class="hidden max-w-3xl mx-auto space-y-4">
+            <section id="content-payment" class="hidden max-w-4xl mx-auto space-y-4">
                 <div class="surface-card p-4 sm:p-6 space-y-4">
                     <div class="flex items-start justify-between gap-3">
                         <div>
@@ -268,14 +268,14 @@
             </section>
 
             <!-- TAB 3: Status Tab (Public) -->
-            <section id="content-status" class="hidden max-w-4xl mx-auto space-y-4">
+            <section id="content-status" class="hidden max-w-5xl mx-auto space-y-4">
                 <div class="surface-card p-4 sm:p-6 space-y-4">
                     <div>
                         <h2 class="text-lg sm:text-xl font-bold text-slate-900">ตรวจสอบสถานะการชำระเงิน</h2>
                         <p class="text-xs sm:text-sm text-slate-500 mt-0.5">ติดตามสถานะการจองและการยืนยันยอดชำระเงิน</p>
                     </div>
 
-                    <div class="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+                    <div class="flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
                         <div class="relative flex-1">
                             <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                             <input type="search" id="statusSearchInput"
@@ -283,7 +283,7 @@
                                 class="app-input pl-10 text-sm"
                                 oninput="searchStatusTable(this.value)">
                         </div>
-                        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                             <button type="button" onclick="setStatusFilter('all')" data-status-filter="all" class="filter-pill active">ทั้งหมด</button>
                             <button type="button" onclick="setStatusFilter('รอชำระ')" data-status-filter="รอชำระ" class="filter-pill">รอชำระ</button>
                             <button type="button" onclick="setStatusFilter('รอตรวจสอบ')" data-status-filter="รอตรวจสอบ" class="filter-pill">รอตรวจสอบ</button>
@@ -291,8 +291,13 @@
                         </div>
                     </div>
 
-                    <!-- Responsive Status Table / List -->
-                    <div class="overflow-hidden border border-slate-200 rounded-xl bg-white">
+                    <!-- Mobile Native Cards (< 768px) -->
+                    <div id="publicStatusCardList" class="md:hidden space-y-2.5">
+                        <!-- Populated by JS -->
+                    </div>
+
+                    <!-- Tablet & Desktop Status Table (>= 768px) -->
+                    <div class="hidden md:block overflow-hidden border border-slate-200 rounded-xl bg-white">
                         <div class="overflow-x-auto custom-scrollbar">
                             <table class="w-full text-left border-collapse text-sm">
                                 <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500">
@@ -336,15 +341,15 @@
                         </div>
 
                         <!-- Date Range & Filter -->
-                        <div class="flex flex-wrap items-center gap-2">
-                            <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs">
-                                <input type="date" id="summaryStartDate" onchange="updateSummaryTab()" class="bg-transparent text-slate-700 outline-none" title="วันที่เริ่มต้น">
-                                <span class="text-slate-400">-</span>
-                                <input type="date" id="summaryEndDate" onchange="updateSummaryTab()" class="bg-transparent text-slate-700 outline-none" title="วันที่สิ้นสุด">
+                        <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
+                            <div class="grid grid-cols-[1fr_auto_1fr_auto] sm:flex items-center gap-1.5 bg-slate-50 px-2.5 py-2 sm:py-1.5 rounded-xl border border-slate-200 text-xs">
+                                <input type="date" id="summaryStartDate" onchange="updateSummaryTab()" class="bg-transparent text-slate-700 outline-none min-w-0 w-full sm:w-auto" title="วันที่เริ่มต้น">
+                                <span class="text-slate-400 text-center">-</span>
+                                <input type="date" id="summaryEndDate" onchange="updateSummaryTab()" class="bg-transparent text-slate-700 outline-none min-w-0 w-full sm:w-auto" title="วันที่สิ้นสุด">
                                 <button type="button" onclick="clearSummaryDateFilter()" id="clearDateFilterBtn" class="hidden text-slate-400 hover:text-slate-700 px-1 font-bold" title="ล้างช่วงวันที่">&times;</button>
                             </div>
                             <select id="summaryFilter" onchange="updateSummaryCards()"
-                                class="px-3 py-1.5 border border-slate-200 rounded-xl bg-white text-slate-700 text-xs font-semibold outline-none focus:border-indigo-500">
+                                class="px-3 py-2 sm:py-1.5 border border-slate-200 rounded-xl bg-white text-slate-700 text-xs font-semibold outline-none focus:border-indigo-500">
                                 <option value="all">ทั้งหมด</option>
                                 <option value="paid">ชำระเงินแล้ว</option>
                                 <option value="pending">ยังไม่ชำระ / รอตรวจ</option>
@@ -392,7 +397,7 @@
                             </select>
                         </div>
 
-                        <div id="shirtSizeGrid" class="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-2 text-center">
+                        <div id="shirtSizeGrid" class="grid grid-cols-3 min-[380px]:grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-2 text-center">
                             <!-- Populated dynamically by app.js -->
                         </div>
 
@@ -433,7 +438,13 @@
                                 oninput="searchSummaryTable(this.value)">
                         </div>
 
-                        <div class="overflow-hidden border border-slate-200 rounded-xl bg-white">
+                        <!-- Mobile Admin Cards (< 768px) -->
+                        <div id="summaryMobileList" class="md:hidden space-y-2.5">
+                            <!-- Populated by JS -->
+                        </div>
+
+                        <!-- Tablet & Desktop Table (>= 768px) -->
+                        <div class="hidden md:block overflow-hidden border border-slate-200 rounded-xl bg-white">
                             <div class="overflow-x-auto custom-scrollbar">
                                 <table class="w-full border-collapse text-xs text-left">
                                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
@@ -477,7 +488,7 @@
             </section>
 
             <!-- TAB 5: Settings Tab (Admin Only) -->
-            <section id="content-settings" class="hidden max-w-3xl mx-auto">
+            <section id="content-settings" class="hidden max-w-4xl mx-auto">
                 <div class="surface-card p-4 sm:p-6 space-y-6">
                     <div class="border-b border-slate-100 pb-4">
                         <h2 class="text-lg sm:text-xl font-bold text-slate-900">ตั้งค่าระบบ (Admin)</h2>
@@ -586,17 +597,17 @@
 
         <!-- Minimalist Footer -->
         <footer class="w-full border-t border-slate-200 bg-white/70 py-4 text-center text-xs text-slate-400 mt-auto mb-16 md:mb-0 select-none">
-            <div class="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-1.5">
+            <div class="max-w-7xl mx-auto px-safe sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-1.5">
                 <p class="cursor-pointer hover:text-slate-600 transition-colors" onclick="handleFooterClick()" title="แตะ 5 ครั้งสำหรับ Admin">
                     สำนักงานสหกรณ์จังหวัดระยอง &copy; 2026
                 </p>
-                <span>v2.0.0 PWA</span>
+                <span>v2.1.0 PWA</span>
             </div>
         </footer>
 
         <!-- Mobile Native Bottom Tab Bar -->
-        <nav class="mobile-tab-bar md:hidden fixed bottom-0 inset-x-0 z-40">
-            <div class="flex items-stretch justify-around max-w-md mx-auto">
+        <nav class="mobile-tab-bar md:hidden fixed bottom-0 inset-x-0 z-40 px-safe">
+            <div class="flex items-stretch justify-around max-w-lg mx-auto">
                 <button onclick="switchTab('booking')" id="mobile-tab-booking" class="mobile-tab-btn active" type="button">
                     <span class="tab-icon-wrap">
                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
@@ -862,11 +873,11 @@
 
                     <div class="pt-3 border-t border-slate-200 space-y-2">
                         <label class="block text-xs font-medium text-slate-600">อัปโหลดสลิปเพิ่มเติมโดย Admin</label>
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                             <input type="file" id="adminSlipInput" accept="image/*"
                                 class="block w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 border border-slate-200 rounded-lg p-1 bg-white">
                             <button onclick="uploadSlip('adminSlipInput', 'adminUploadBtn')" id="adminUploadBtn" type="button"
-                                class="bg-indigo-700 hover:bg-indigo-800 text-white px-3.5 py-2 rounded-lg text-xs font-semibold shrink-0">
+                                class="bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2.5 sm:py-2 rounded-lg text-xs font-semibold shrink-0">
                                 อัปโหลด
                             </button>
                         </div>
@@ -917,22 +928,23 @@
     </div>
 
     <!-- 8. Image Gallery Modal -->
-    <div id="imageGalleryModal" class="hidden fixed inset-0 modal-backdrop z-[70] flex items-center justify-center p-4">
-        <div class="relative bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+    <div id="imageGalleryModal" class="hidden fixed inset-0 modal-backdrop z-[70] flex items-center justify-center p-2 sm:p-4">
+        <div class="relative bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[92dvh] flex flex-col overflow-hidden">
             <div class="flex justify-between items-center px-4 py-3 border-b border-slate-100">
                 <h3 class="text-sm font-bold text-slate-800">หลักฐานการโอนเงิน</h3>
-                <button onclick="closeGallery()" type="button" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+                <button onclick="closeGallery()" type="button" class="text-slate-400 hover:text-slate-600 text-2xl leading-none w-8 h-8 flex items-center justify-center">&times;</button>
             </div>
-            <div class="flex-1 overflow-hidden relative bg-slate-950 flex items-center justify-center p-4 min-h-[340px]">
-                <button onclick="prevImage()" id="prevBtn" type="button"
-                    class="absolute left-3 z-10 bg-white/20 text-white w-10 h-10 rounded-full hover:bg-white/35 transition hidden backdrop-blur-sm">❮</button>
+            <div id="galleryViewport" class="flex-1 overflow-hidden relative bg-slate-950 flex items-center justify-center p-3 sm:p-4 min-h-[260px] sm:min-h-[360px] touch-pan-y">
+                <button onclick="prevImage()" id="prevBtn" type="button" aria-label="รูปก่อนหน้า"
+                    class="absolute left-2 sm:left-3 z-10 bg-white/25 text-white w-10 h-10 rounded-full hover:bg-white/40 transition hidden backdrop-blur-sm">❮</button>
                 <img id="galleryImage" referrerpolicy="no-referrer" src="" alt="หลักฐานการโอนเงิน"
-                    class="max-w-full max-h-[65vh] object-contain rounded-lg">
-                <button onclick="nextImage()" id="nextBtn" type="button"
-                    class="absolute right-3 z-10 bg-white/20 text-white w-10 h-10 rounded-full hover:bg-white/35 transition hidden backdrop-blur-sm">❯</button>
+                    class="max-w-full max-h-[65dvh] object-contain rounded-lg select-none">
+                <button onclick="nextImage()" id="nextBtn" type="button" aria-label="รูปถัดไป"
+                    class="absolute right-2 sm:right-3 z-10 bg-white/25 text-white w-10 h-10 rounded-full hover:bg-white/40 transition hidden backdrop-blur-sm">❯</button>
             </div>
             <div class="p-2.5 border-t border-slate-100 text-center text-xs text-slate-500 tabular-nums">
                 รูปที่ <span id="currentImageIndex">0</span> / <span id="totalImages">0</span>
+                <span id="gallerySwipeHint" class="hidden sm:hidden text-slate-400 ml-1">· ปัดซ้าย/ขวา</span>
             </div>
         </div>
     </div>
@@ -1030,10 +1042,10 @@
     </div>
 
     <!-- Scripts -->
-    <script src="./js/config.js?v=20261215"></script>
-    <script src="./js/api-client.js?v=20261215"></script>
-    <script src="./js/pwa.js?v=20261215"></script>
-    <script src="./js/app.js?v=20261215"></script>
+    <script src="./js/config.js?v=20261215_2"></script>
+    <script src="./js/api-client.js?v=20261215_2"></script>
+    <script src="./js/pwa.js?v=20261215_2"></script>
+    <script src="./js/app.js?v=20261215_2"></script>
 </body>
 
 </html>
