@@ -27,7 +27,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
 
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="./css/style.css?v=20261215_2">
+    <link rel="stylesheet" href="./css/style.css?v=20261215_3">
 
     <!-- html2pdf.js for exporting PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
@@ -123,7 +123,7 @@
                     <p class="text-slate-500 truncate">เปิดใช้งานได้เร็วเหมือนแอปบนมือถือ</p>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <button onclick="PWA.triggerInstall()" type="button" class="bg-indigo-700 text-white font-semibold px-3 py-1.5 rounded-lg hover:bg-indigo-800 transition-colors">วิธีติดตั้ง</button>
+                    <button id="pwaInstallBannerBtn" onclick="PWA.triggerInstall()" type="button" class="bg-indigo-700 text-white font-semibold px-3 py-1.5 rounded-lg hover:bg-indigo-800 transition-colors">ติดตั้งแอป</button>
                     <button onclick="PWA.dismissInstallBanner()" type="button" class="text-slate-400 hover:text-slate-600 p-1 text-base leading-none" aria-label="ปิด">&times;</button>
                 </div>
             </div>
@@ -601,7 +601,7 @@
                 <p class="cursor-pointer hover:text-slate-600 transition-colors" onclick="handleFooterClick()" title="แตะ 5 ครั้งสำหรับ Admin">
                     สำนักงานสหกรณ์จังหวัดระยอง &copy; 2026
                 </p>
-                <span>v2.1.0 PWA</span>
+                <span>v2.2.0 PWA</span>
             </div>
         </footer>
 
@@ -768,7 +768,7 @@
         <div class="sheet-dialog p-5 sm:p-6 w-full max-w-sm max-h-[85vh] overflow-y-auto custom-scrollbar">
             <div class="sheet-grabber"></div>
             <div class="flex justify-between items-center mb-3 border-b border-slate-100 pb-2.5">
-                <h3 class="text-base font-bold text-slate-900">รายละเอียดรายการจอง</h3>
+                <h3 id="sizeDetailTitle" class="text-base font-bold text-slate-900">รายละเอียดรายการจอง</h3>
                 <button onclick="document.getElementById('sizeDetailModal').classList.add('hidden')" type="button"
                     class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
             </div>
@@ -1042,10 +1042,10 @@
     </div>
 
     <!-- Scripts -->
-    <script src="./js/config.js?v=20261215_2"></script>
-    <script src="./js/api-client.js?v=20261215_2"></script>
-    <script src="./js/pwa.js?v=20261215_2"></script>
-    <script src="./js/app.js?v=20261215_2"></script>
+    <script src="./js/config.js?v=20261215_3"></script>
+    <script src="./js/api-client.js?v=20261215_3"></script>
+    <script src="./js/pwa.js?v=20261215_3"></script>
+    <script src="./js/app.js?v=20261215_3"></script>
 </body>
 
 </html>

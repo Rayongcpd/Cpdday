@@ -8,6 +8,10 @@ const ApiClient = {
      * Generic POST request to Apps Script with AbortController timeout
      */
     async request(action, payload = {}, timeoutMs = 30000) {
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            throw new Error('ไม่มีการเชื่อมต่ออินเทอร์เน็ต กรุณาตรวจสอบสัญญาณแล้วลองใหม่');
+        }
+
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
 

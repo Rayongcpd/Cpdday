@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'cpdday-shell-v2.1.0';
+const CACHE_VERSION = 'cpdday-shell-v2.2.0';
 
 const CORE_ASSETS = [
     './',
@@ -75,9 +75,9 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Static assets (same-origin & CDN fonts/scripts): Stale-While-Revalidate
+    // Static assets (same-origin & CDN fonts/scripts): Stale-While-Revalidate (ignore query params for offline cache hit)
     event.respondWith(
-        caches.match(request).then((cached) => {
+        caches.match(request, { ignoreSearch: true }).then((cached) => {
             const networkFetch = fetch(request)
                 .then((response) => {
                     if (response && (response.ok || response.type === 'opaque')) {

@@ -11,7 +11,7 @@
     let waitingWorker = null;
     let refreshing = false;
 
-    const IOS_DISMISS_KEY = 'cpdday_ios_install_dismissed_v2';
+    const INSTALL_DISMISS_KEY = 'cpdday_install_banner_dismissed_v2';
 
     function isStandaloneMode() {
         return (
@@ -62,6 +62,7 @@
     function updateInstallButtonsVisibility() {
         const headerBtn = document.getElementById('pwaInstallBtn');
         const banner = document.getElementById('pwaInstallBanner');
+        const bannerBtn = document.getElementById('pwaInstallBannerBtn');
 
         if (isStandaloneMode()) {
             headerBtn?.classList.add('hidden');
@@ -71,9 +72,14 @@
 
         if (deferredInstallPrompt) {
             headerBtn?.classList.remove('hidden');
+            if (bannerBtn) bannerBtn.textContent = 'ติดตั้งแอป';
+            if (!localStorage.getItem(INSTALL_DISMISS_KEY)) {
+                banner?.classList.remove('hidden');
+            }
         } else if (isIosSafari()) {
             headerBtn?.classList.remove('hidden');
-            if (!localStorage.getItem(IOS_DISMISS_KEY)) {
+            if (bannerBtn) bannerBtn.textContent = 'วิธีติดตั้ง';
+            if (!localStorage.getItem(INSTALL_DISMISS_KEY)) {
                 banner?.classList.remove('hidden');
             }
         }
@@ -98,9 +104,7 @@
 
     function dismissInstallBanner() {
         document.getElementById('pwaInstallBanner')?.classList.add('hidden');
-        if (isIosSafari()) {
-            localStorage.setItem(IOS_DISMISS_KEY, '1');
-        }
+        localStorage.setItem(INSTALL_DISMISS_KEY, '1');
     }
 
     // Expose helpers globally for inline button handlers

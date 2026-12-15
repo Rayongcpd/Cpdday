@@ -36,7 +36,23 @@ let paymentSearchQuery = '';
 let verifiedPhoneNumber = '';
 let lastCreatedBookingId = null;
 let lastCreatedBookingPin = null;
+let settingsDraftActivities = [];
 const sessionVerifiedBookings = new Map();
+
+const SHIRT_SIZE_GUIDES = {
+    SS: 'อก 34" / ยาว 25"',
+    S: 'อก 36" / ยาว 26"',
+    M: 'อก 38" / ยาว 27"',
+    L: 'อก 40" / ยาว 28"',
+    XL: 'อก 42" / ยาว 29"',
+    '2XL': 'อก 44" / ยาว 30"',
+    '3XL': 'อก 46" / ยาว 31"',
+    '4XL': 'อก 48" / ยาว 32"',
+    '5XL': 'อก 50" / ยาว 33"',
+    '6XL': 'อก 52" / ยาว 34"',
+    '7XL': 'อก 54" / ยาว 35"',
+    Special: 'สั่งตัดพิเศษ (อก 63" / ยาว 25")'
+};
 
 // ===== Security & Formatting Helpers =====
 function escapeHtml(value) {
@@ -60,7 +76,7 @@ function isBookingCurrentlyOpen() {
     if (window.activeEvent && window.activeEvent.status !== undefined) {
         return String(window.activeEvent.status).trim().toLowerCase() === 'open';
     }
-    return Boolean(appSettings.IS_BOOKING_OPEN);
+    return Boolean(appSettings._loaded && appSettings.IS_BOOKING_OPEN);
 }
 
 function getColorObj(colorId) {
@@ -145,7 +161,7 @@ function hydrateFromLocalCache() {
 }
 
 function applySettingsResult(settingsResult) {
-    appSettings = settingsResult.settings || appSettings;
+    appSettings = Object.assign({}, settingsResult.settings || appSettings, { _loaded: true });
     window.activeEvent = settingsResult.activeEvent || null;
     window.availableActivities = settingsResult.activities || [];
     window.availableColors = settingsResult.colors || [];
@@ -177,15 +193,18 @@ async function refreshData({ silent = false } = {}) {
             ApiClient.getBookingData()
         ]);
 
-        if (settingsResult && settingsResult.isOk) {
-            applySettingsResult(settingsResult);
+        if (!settingsResult || !settingsResult.isOk) {
+            throw new Error((settingsResult && settingsResult.error) || 'ไม่สามารถโหลดการตั้งค่าระบบได้');
+        }
+        if (!Array.isArray(data)) {
+            throw new Error((data && data.error) || 'รูปแบบข้อมูลการจองไม่ถูกต้อง');
         }
 
-        const bookingsArray = Array.isArray(data) ? data : [];
-        saveLocalCache(settingsResult, bookingsArray);
+        applySettingsResult(settingsResult);
+        saveLocalCache(settingsResult, data);
 
         applyConfig();
-        onDataLoaded(bookingsArray);
+        onDataLoaded(data);
 
         // Preserve unsaved form edits during silent background refresh
         if (!editingBookingId && !hasActiveFormInput()) {
@@ -243,7 +262,20 @@ function onLoadError(error) {
     if (allBookings.length > 0 || window.activeEvent) {
         showToast('ไม่สามารถซิงค์ข้อมูลล่าสุดได้ (ใช้ข้อมูลที่แคชไว้)', 'info');
     } else {
-        applyConfig();
+        document.getElementById('bookingClosedMessage')?.classList.add('hidden');
+        document.getElementById('liveBookingBar')?.classList.add('hidden');
+        document.getElementById('bookingFormWrapper')?.classList.remove('hidden');
+        const container = document.getElementById('dynamicBookingForm');
+        if (container) {
+            container.innerHTML = `
+                <div class="surface-card p-6 sm:p-10 text-center space-y-4">
+                    <p class="text-base font-bold text-slate-900">ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้</p>
+                    <p class="text-xs sm:text-sm text-slate-500">${escapeHtml(error.message || 'กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่')}</p>
+                    <button type="button" onclick="refreshData()" class="bg-indigo-700 hover:bg-indigo-800 text-white px-5 py-2.5 rounded-xl text-sm font-semibold">
+                        ลองใหม่อีกครั้ง
+                    </button>
+                </div>`;
+        }
         showToast('ไม่สามารถโหลดข้อมูลได้: ' + error.message, 'error');
     }
 }
@@ -534,11 +566,12 @@ function renderDynamicForm() {
         if (act.type === 'Sizeable') {
             html += `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 sm:gap-2.5">`;
             (act.options || []).forEach(option => {
+                const hasGuide = Boolean(SHIRT_SIZE_GUIDES[option]);
                 html += `
                     <div class="bg-slate-50/70 border border-slate-200 rounded-xl p-2.5 space-y-1.5">
                         <div class="flex items-center justify-between px-0.5">
                             <span class="text-xs font-bold text-slate-800 uppercase">${escapeHtml(option)}</span>
-                            <button type="button" onclick="showSizeGuide('${escapeAttr(act.id)}', '${escapeAttr(option)}')" class="text-[11px] text-slate-400 hover:text-indigo-600">รอบอก</button>
+                            ${hasGuide ? `<button type="button" onclick="showSizeGuide('${escapeAttr(act.id)}', '${escapeAttr(option)}')" class="text-[11px] text-slate-400 hover:text-indigo-600">รอบอก</button>` : ''}
                         </div>
                         <div class="qty-stepper">
                             <button type="button" class="qty-stepper-btn" onclick="stepActivityQty(this, -1)" aria-label="ลดจำนวน">−</button>
@@ -648,22 +681,9 @@ function validatePhoneInput(input) {
 }
 
 function showSizeGuide(activityId, option) {
-    if (activityId !== 'SHIRT') return;
-    const guides = {
-        SS: 'อก 34" / ยาว 25"',
-        S: 'อก 36" / ยาว 26"',
-        M: 'อก 38" / ยาว 27"',
-        L: 'อก 40" / ยาว 28"',
-        XL: 'อก 42" / ยาว 29"',
-        '2XL': 'อก 44" / ยาว 30"',
-        '3XL': 'อก 46" / ยาว 31"',
-        '4XL': 'อก 48" / ยาว 32"',
-        '5XL': 'อก 50" / ยาว 33"',
-        '6XL': 'อก 52" / ยาว 34"',
-        '7XL': 'อก 54" / ยาว 35"',
-        Special: 'สั่งตัดพิเศษ (อก 63" / ยาว 25")'
-    };
-    const guide = guides[option] || 'ไม่พบข้อมูลไซส์';
+    const guide = SHIRT_SIZE_GUIDES[option] || 'ไม่พบข้อมูลไซส์';
+    const titleEl = document.getElementById('sizeDetailTitle');
+    if (titleEl) titleEl.textContent = 'ขนาดไซส์เสื้อ';
     document.getElementById('sizeDetailContent').innerHTML = `
         <div class="p-4 bg-indigo-50/70 rounded-xl border border-indigo-100 text-center">
             <p class="text-xs text-slate-500 font-medium mb-1">ขนาดเสื้อไซส์ ${escapeHtml(option)}</p>
@@ -1123,6 +1143,11 @@ function closePaymentModal() {
 
 function closeSecurityModal() {
     document.getElementById('securityModal')?.classList.add('hidden');
+    const paymentModalOpen = !document.getElementById('paymentDetailModal')?.classList.contains('hidden');
+    if (!paymentModalOpen && pinAction === 'view_payment') {
+        currentPaymentCoop = null;
+        pendingPaymentStatus = null;
+    }
 }
 
 function checkBookingPin() {
@@ -1470,6 +1495,8 @@ function compressImageFile(file, maxSize = 1400, quality = 0.82) {
                     resolve({ base64: base64Fallback, mimeType: file.type || 'image/jpeg' });
                     return;
                 }
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, width, height);
                 ctx.drawImage(img, 0, 0, width, height);
                 const dataUrl = canvas.toDataURL('image/jpeg', quality);
                 resolve({ base64: dataUrl.split(',')[1], mimeType: 'image/jpeg' });
@@ -1515,6 +1542,7 @@ async function uploadSlip(inputId = 'slipInput', btnId = 'uploadBtn') {
                     allBookings[idx].payment_status = 'รอตรวจสอบ';
                 }
                 currentPaymentCoop = allBookings[idx];
+                pendingPaymentStatus = currentPaymentCoop.payment_status;
             }
 
             if (inputId === 'adminSlipInput') {
@@ -1580,7 +1608,10 @@ async function savePaymentStatus() {
     btn.disabled = true;
     btn.innerHTML = '<div class="spinner mx-auto"></div>';
 
-    const payload = Object.assign({}, currentPaymentCoop, { payment_status: nextStatus });
+    const payload = Object.assign({}, currentPaymentCoop, {
+        payment_status: nextStatus,
+        status_only: true
+    });
 
     try {
         const result = await ApiClient.updateBooking(payload);
@@ -1816,7 +1847,7 @@ function updateSummaryTab() {
         const group = booking.payment_status === 'ชำระแล้ว' ? window.summaryData.paid : window.summaryData.pending;
 
         [window.summaryData.all, group].forEach(stats => {
-            stats.coops.add(normalizedName);
+            if (normalizedName) stats.coops.add(normalizedName);
             stats.revenue += Number(booking.total_amount) || 0;
             stats.sponsor += Number(booking.sponsor_amount) || 0;
 
@@ -2082,6 +2113,8 @@ function showSizeDetail(id) {
         });
     }
 
+    const titleEl = document.getElementById('sizeDetailTitle');
+    if (titleEl) titleEl.textContent = 'รายละเอียดรายการจอง';
     document.getElementById('sizeDetailContent').innerHTML = `
         <div class="space-y-3">
             <div>
@@ -2193,14 +2226,18 @@ async function generateCoopPDF(coopId) {
             const rightCol = (act.options || []).slice(half);
 
             const renderCol = (opts) => opts.map(opt => {
-                const item = items.find(it => it.option === opt);
-                return generateItemRowPDF(opt, item ? item.quantity : 0, act.price);
+                const matchedItems = items.filter(it => it.option === opt);
+                const qty = matchedItems.reduce((sum, it) => sum + (Number(it.quantity) || 0), 0);
+                const unitPrice = matchedItems.length > 0 ? (Number(matchedItems[0].price) || 0) : (Number(act.price) || 0);
+                return generateItemRowPDF(opt, qty, unitPrice);
             }).join('');
+
+            const displayActPrice = items.length > 0 ? (Number(items[0].price) || 0) : (Number(act.price) || 0);
 
             sizeableItemsHTML += `
                 <div style="margin-bottom: 12px; page-break-inside: avoid;">
                     <div style="font-size: 12px; font-weight: 700; color: #1e293b; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; border-left: 3px solid #4338ca; padding-left: 8px; line-height: 1.5;">
-                        <span>${escapeHtml(act.name)} (ราคา${escapeHtml(unitName)}ละ ${Number(act.price).toLocaleString()} บาท)</span>
+                        <span>${escapeHtml(act.name)} (ราคา${escapeHtml(unitName)}ละ ${displayActPrice.toLocaleString()} บาท)</span>
                         <span style="font-size: 11px; color: #4338ca; font-weight: 600;">รวม: ${actSubtotal.toLocaleString()} บาท</span>
                     </div>
                     <div style="display: flex; gap: 10px;">
@@ -2227,10 +2264,11 @@ async function generateCoopPDF(coopId) {
                     </div>
                 </div>`;
         } else {
-            const totalQty = items.reduce((sum, it) => sum + it.quantity, 0);
+            const totalQty = items.reduce((sum, it) => sum + (Number(it.quantity) || 0), 0);
+            const displayActPrice = items.length > 0 ? (Number(items[0].price) || 0) : (Number(act.price) || 0);
             standardItemsHTML += `
                 <tr style="border-bottom: 1px solid #e2e8f0; font-size: 11px; line-height: 1.5;">
-                    <td style="padding: 5px 6px; font-weight: 500;">${escapeHtml(act.name)} (${Number(act.price).toLocaleString()} บาท/${escapeHtml(unitName)})</td>
+                    <td style="padding: 5px 6px; font-weight: 500;">${escapeHtml(act.name)} (${displayActPrice.toLocaleString()} บาท/${escapeHtml(unitName)})</td>
                     <td style="padding: 5px 6px; text-align: center; font-weight: 600;">${totalQty} ${escapeHtml(unitName)}</td>
                     <td style="padding: 5px 6px; text-align: right; font-weight: 700; color: #1e293b;">${actSubtotal.toLocaleString()} บาท</td>
                 </tr>`;
@@ -2477,6 +2515,14 @@ function renderSettings() {
     const activeName = (window.activeEvent && window.activeEvent.name) || appSettings.EVENT_NAME || '';
     document.getElementById('setEventName').value = activeName;
     document.getElementById('setIsBookingOpen').checked = isBookingCurrentlyOpen();
+    settingsDraftActivities = (window.availableActivities || []).map(act => ({
+        id: act.id,
+        name: act.name,
+        type: act.type,
+        price: act.price,
+        options: Array.isArray(act.options) ? [...act.options] : [],
+        _isNew: Boolean(act._isNew)
+    }));
     renderEventManager();
     renderActivitiesEditor();
 }
@@ -2618,7 +2664,7 @@ async function reloadAfterEventChange() {
 function renderActivitiesEditor() {
     const container = document.getElementById('activitiesContainer');
     if (!container) return;
-    const activities = window.availableActivities || [];
+    const activities = settingsDraftActivities;
 
     if (activities.length === 0) {
         container.innerHTML = `
@@ -2669,16 +2715,33 @@ function renderActivitiesEditor() {
     `).join('');
 }
 
+function syncDraftActivitiesFromDOM() {
+    const cards = document.querySelectorAll('#activitiesContainer > div[data-activity-index]');
+    if (cards.length === 0) return;
+    const synced = [];
+    cards.forEach((card, i) => {
+        const prev = settingsDraftActivities[i] || {};
+        const id = card.querySelector('.act-id')?.value.trim().toUpperCase() || '';
+        const name = card.querySelector('.act-name')?.value.trim() || '';
+        const type = card.querySelector('.act-type')?.value || 'Quantity';
+        const price = Math.max(0, parseInt(card.querySelector('.act-price')?.value, 10) || 0);
+        const optionsStr = card.querySelector('.act-options')?.value.trim() || '';
+        const options = optionsStr ? optionsStr.split(',').map(o => o.trim()).filter(Boolean) : [];
+        synced.push({ id, name, type, price, options, _isNew: Boolean(prev._isNew) });
+    });
+    settingsDraftActivities = synced;
+}
+
 function addNewActivity() {
-    if (!window.availableActivities) window.availableActivities = [];
-    const existingIds = window.availableActivities.map(a => a.id);
+    syncDraftActivitiesFromDOM();
+    const existingIds = settingsDraftActivities.map(a => a.id);
     let newId = 'NEW_ACT';
     let suffix = 1;
     while (existingIds.includes(newId)) {
         newId = 'NEW_ACT' + suffix;
         suffix++;
     }
-    window.availableActivities.push({
+    settingsDraftActivities.push({
         id: newId,
         name: '',
         type: 'Quantity',
@@ -2691,11 +2754,12 @@ function addNewActivity() {
 }
 
 function removeActivity(index) {
-    const act = window.availableActivities[index];
+    syncDraftActivitiesFromDOM();
+    const act = settingsDraftActivities[index];
     if (!act) return;
     const name = act.name || act.id;
     if (!confirm(`ต้องการลบกิจกรรม "${name}" หรือไม่?\nการลบจะมีผลหลังกดบันทึก`)) return;
-    window.availableActivities.splice(index, 1);
+    settingsDraftActivities.splice(index, 1);
     renderActivitiesEditor();
 }
 
