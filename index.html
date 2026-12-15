@@ -3,237 +3,304 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>ระบบจัดการงานวันสหกรณ์แห่งชาติ</title>
-    <meta name="description" content="ระบบรวบรวมข้อมูลการจองเสื้อ พานพุ่ม และโต๊ะจีน งานวันสหกรณ์แห่งชาติ">
+    <meta name="description" content="ระบบรวบรวมข้อมูลการจองเสื้อ พานพุ่ม และโต๊ะจีน งานวันสหกรณ์แห่งชาติ จังหวัดระยอง">
+    <meta name="theme-color" content="#4338CA">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="CPD Day">
+
+    <!-- PWA Manifest & App Icons (relative paths for GitHub Pages subpath safety) -->
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
 
     <!-- Google Fonts: Kanit -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
 
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="./css/style.css?v=20261215">
 
     <!-- html2pdf.js for exporting PDF -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
 </head>
 
-<body class="h-full bg-slate-50 text-slate-800">
-    <div id="app" class="flex flex-col min-h-full w-full">
+<body class="min-h-full bg-slate-50 text-slate-900">
+    <div id="app" class="flex flex-col min-h-screen w-full">
 
-        <!-- Top Header -->
-        <header class="w-full bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white shadow-md border-b border-indigo-900/40">
-            <div class="max-w-6xl mx-auto px-4 py-5 flex flex-col md:flex-row items-center justify-between gap-3">
-                <div class="flex items-center gap-3.5 text-center md:text-left">
-                    <div class="w-12 h-12 rounded-2xl bg-indigo-600/30 border border-indigo-400/30 flex items-center justify-center text-2xl shadow-inner">
-                        👕
+        <!-- Sticky Compact App Header -->
+        <header class="app-header sticky top-0 z-30 pt-safe">
+            <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-700 text-white flex items-center justify-center shrink-0 shadow-xs">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>
+                        </svg>
                     </div>
-                    <div>
-                        <h1 id="systemTitle" class="text-xl md:text-2xl font-bold tracking-tight text-white flex items-center justify-center md:justify-start gap-2">
-                            ระบบรวบรวมข้อมูลงานวันสหกรณ์แห่งชาติ
-                            <span class="text-xs bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 px-2.5 py-0.5 rounded-full font-normal hidden sm:inline-block">ระยอง</span>
-                        </h1>
-                        <p id="eventName" class="text-xs md:text-sm text-indigo-200/80 mt-0.5 font-light"></p>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h1 id="systemTitle" class="text-sm sm:text-base font-bold text-slate-900 truncate">งานวันสหกรณ์แห่งชาติ</h1>
+                            <span class="hidden sm:inline-flex text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-100 px-2 py-0.5 rounded-full shrink-0">ระยอง</span>
+                        </div>
+                        <p id="eventName" class="text-[11px] text-slate-500 truncate">ระบบจัดการงานวันสหกรณ์แห่งชาติ</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 text-xs text-slate-300 bg-white/5 border border-white/10 px-3.5 py-1.5 rounded-full backdrop-blur-sm">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span>ระบบออนไลน์</span>
+
+                <!-- Right Controls -->
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button id="pwaInstallBtn" onclick="PWA.triggerInstall()" type="button"
+                        class="hidden inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2.5 py-1.5 rounded-lg transition-colors">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        <span class="hidden sm:inline">ติดตั้งแอป</span>
+                    </button>
+
+                    <button id="adminStatusIndicator" onclick="toggleAdmin()" type="button" title="คลิกเพื่อออกจากโหมด Admin"
+                        class="hidden inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2.5 py-1 rounded-full transition-colors">
+                        <span>Admin</span>
+                    </button>
+
+                    <button id="refreshBtn" onclick="refreshData()" type="button" title="รีเฟรชข้อมูล"
+                        class="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center transition-colors">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                    </button>
+
+                    <div class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">
+                        <span id="networkDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span id="networkLabel" class="hidden sm:inline">ออนไลน์</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Desktop Navigation Bar -->
+            <div class="hidden md:block border-t border-slate-100 bg-white/70">
+                <div class="max-w-5xl mx-auto px-4 py-1.5 flex items-center gap-1">
+                    <button onclick="switchTab('booking')" id="tab-booking" class="desktop-nav-pill active" type="button">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                        <span>จองกิจกรรม</span>
+                    </button>
+                    <button onclick="switchTab('payment')" id="tab-payment" class="desktop-nav-pill" type="button">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+                        <span>แจ้งชำระเงิน</span>
+                    </button>
+                    <button onclick="switchTab('status')" id="tab-status" class="desktop-nav-pill" type="button">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                        <span>ตรวจสอบสถานะ</span>
+                    </button>
+                    <button onclick="switchTab('summary')" id="tab-summary" class="desktop-nav-pill hidden" type="button">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+                        <span>สรุปข้อมูล (Admin)</span>
+                    </button>
+                    <button onclick="switchTab('settings')" id="tab-settings" class="desktop-nav-pill hidden" type="button">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        <span>ตั้งค่า (Admin)</span>
+                    </button>
                 </div>
             </div>
         </header>
 
-        <!-- Modern Navigation Bar -->
-        <nav class="nav-container sticky top-0 z-30 shadow-sm">
-            <div class="max-w-6xl mx-auto px-4">
-                <div class="flex items-center gap-1.5 md:gap-2 overflow-x-auto py-2.5 custom-scrollbar">
-                    <button onclick="switchTab('booking')" id="tab-booking" class="nav-tab-btn active">
-                        <span class="text-lg">📝</span>
-                        <span>จองกิจกรรม</span>
-                    </button>
-                    <button onclick="switchTab('payment')" id="tab-payment" class="nav-tab-btn">
-                        <span class="text-lg">💰</span>
-                        <span>แจ้งชำระเงิน</span>
-                    </button>
-                    <button onclick="switchTab('status')" id="tab-status" class="nav-tab-btn">
-                        <span class="text-lg">📜</span>
-                        <span>ตรวจสอบสถานะ</span>
-                    </button>
-                    <button onclick="switchTab('summary')" id="tab-summary" class="nav-tab-btn hidden">
-                        <span class="text-lg">📊</span>
-                        <span>สรุปข้อมูล (Admin)</span>
-                    </button>
-                    <button onclick="switchTab('settings')" id="tab-settings" class="nav-tab-btn hidden">
-                        <span class="text-lg">⚙️</span>
-                        <span>ตั้งค่าระบบ (Admin)</span>
-                    </button>
+        <!-- Slim Status / PWA Banners -->
+        <div class="max-w-5xl w-full mx-auto px-4 space-y-2 pt-3 empty:pt-0">
+            <div id="offlineBanner" class="hidden bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-3.5 py-2 text-xs flex items-center justify-between gap-2">
+                <span>กำลังทำงานในโหมดออฟไลน์ — แสดงข้อมูลล่าสุดที่บันทึกไว้ในเครื่อง</span>
+            </div>
+
+            <div id="pwaUpdateBanner" class="hidden bg-indigo-700 text-white rounded-xl px-3.5 py-2 text-xs flex items-center justify-between gap-3 shadow-sm">
+                <span>มีเวอร์ชันใหม่พร้อมใช้งาน</span>
+                <button onclick="PWA.applyUpdate()" type="button" class="bg-white text-indigo-700 font-semibold px-3 py-1 rounded-lg hover:bg-indigo-50 transition-colors shrink-0">อัปเดตเลย</button>
+            </div>
+
+            <div id="pwaInstallBanner" class="hidden bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs flex items-center justify-between gap-3 shadow-2xs">
+                <div class="min-w-0">
+                    <p class="font-semibold text-slate-800">ติดตั้งแอปไว้บนหน้าจอหลัก</p>
+                    <p class="text-slate-500 truncate">เปิดใช้งานได้เร็วเหมือนแอปบนมือถือ</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="PWA.triggerInstall()" type="button" class="bg-indigo-700 text-white font-semibold px-3 py-1.5 rounded-lg hover:bg-indigo-800 transition-colors">วิธีติดตั้ง</button>
+                    <button onclick="PWA.dismissInstallBanner()" type="button" class="text-slate-400 hover:text-slate-600 p-1 text-base leading-none" aria-label="ปิด">&times;</button>
                 </div>
             </div>
-        </nav>
+        </div>
 
         <!-- Main Content Area -->
-        <main class="flex-1 w-full max-w-6xl mx-auto p-4 md:p-6 lg:p-8">
+        <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-4 md:py-6 pb-36 md:pb-24">
 
             <!-- TAB 1: Booking Tab -->
-            <div id="content-booking" class="max-w-4xl mx-auto">
-                <div class="modern-card p-6 md:p-8 space-y-6">
+            <section id="content-booking" class="max-w-3xl mx-auto">
 
-                    <!-- Closed Booking Banner -->
-                    <div id="bookingClosedMessage" class="text-center py-10">
-                        <div class="mx-auto w-20 h-20 bg-amber-50 border border-amber-200 rounded-3xl flex items-center justify-center mb-5 shadow-sm">
-                            <span class="text-4xl">🚫</span>
-                        </div>
-                        <h2 class="text-2xl md:text-3xl font-bold text-slate-800 mb-2">ปิดรับการจองแล้ว</h2>
-                        <p class="text-slate-500 mb-6 text-sm md:text-base">ขณะนี้ระบบปิดทำการรับจองกิจกรรมสำหรับรอบนี้แล้ว</p>
-
-                        <div class="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-4 mb-6 max-w-md mx-auto text-sm">
-                            <p class="text-amber-800 font-semibold">⚠️ ต้องการสอบถามข้อมูลเพิ่มเติม</p>
-                            <p class="text-amber-700 mt-0.5">กรุณาติดต่อสำนักงานสหกรณ์จังหวัดระยองโดยตรง</p>
-                        </div>
-
-                        <div class="bg-indigo-50/70 border border-indigo-200/80 rounded-2xl p-5 max-w-md mx-auto mb-8 shadow-sm">
-                            <p class="text-xs font-semibold text-indigo-700 uppercase tracking-wider mb-1">📞 ช่องทางติดต่อ</p>
-                            <p class="text-slate-700 font-medium">สำนักงานสหกรณ์จังหวัดระยอง</p>
-                            <p class="text-2xl font-bold text-indigo-600 mt-1">038-694106</p>
-                        </div>
-
-                        <div class="flex flex-wrap justify-center gap-3">
-                            <button onclick="switchTab('payment')"
-                                class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 px-5 rounded-xl font-medium shadow-sm transition-all">
-                                <span>💰</span> แจ้งชำระเงิน
-                            </button>
-                            <button onclick="switchTab('status')"
-                                class="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 py-2.5 px-5 rounded-xl font-medium shadow-sm transition-all">
-                                <span>📜</span> ตรวจสอบสถานะ
-                            </button>
+                <!-- Initial Skeleton State (prevents Closed banner flash) -->
+                <div id="bookingSkeleton" class="space-y-4">
+                    <div class="surface-card p-5 space-y-3">
+                        <div class="skeleton h-6 w-48"></div>
+                        <div class="skeleton h-4 w-72"></div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                            <div class="skeleton h-11 w-full"></div>
+                            <div class="skeleton h-11 w-full"></div>
                         </div>
                     </div>
-
-                    <!-- Dynamic Booking Form Wrapper -->
-                    <div id="bookingFormWrapper" class="hidden">
-                        <div id="dynamicBookingForm" class="space-y-6">
-                            <!-- Populated dynamically by app.js -->
-                            <div class="flex flex-col items-center justify-center py-16 text-slate-400">
-                                <div class="spinner spinner-dark mb-3"></div>
-                                <p class="text-sm">กำลังโหลดข้อมูลกิจกรรม...</p>
-                            </div>
-                        </div>
-
-                        <!-- Form Actions -->
-                        <div id="formActions" class="hidden pt-6">
-                            <button onclick="previewBooking()"
-                                class="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 text-white py-4 px-6 rounded-2xl font-bold text-lg hover:from-indigo-700 hover:to-indigo-800 transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 transform active:scale-[0.99]">
-                                <span>🔍</span>
-                                <span>ถัดไป: ตรวจสอบข้อมูลการจอง</span>
-                            </button>
+                    <div class="surface-card p-5 space-y-3">
+                        <div class="skeleton h-5 w-40"></div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div class="skeleton h-12 w-full"></div>
+                            <div class="skeleton h-12 w-full"></div>
+                            <div class="skeleton h-12 w-full"></div>
+                            <div class="skeleton h-12 w-full"></div>
                         </div>
                     </div>
+                </div>
 
+                <!-- Closed Booking Banner (hidden until settings confirm closed) -->
+                <div id="bookingClosedMessage" class="hidden surface-card p-6 md:p-10 text-center space-y-6">
+                    <div class="mx-auto w-14 h-14 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-center text-amber-600">
+                        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                    </div>
+                    <div class="space-y-1">
+                        <h2 class="text-xl md:text-2xl font-bold text-slate-900">ปิดรับการจองแล้ว</h2>
+                        <p class="text-slate-500 text-sm">ขณะนี้ระบบปิดทำการรับจองกิจกรรมสำหรับรอบนี้แล้ว</p>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 max-w-sm mx-auto text-sm space-y-1">
+                        <p class="text-xs font-medium text-slate-500">ติดต่อสอบถามเพิ่มเติม</p>
+                        <p class="text-slate-800 font-semibold">สำนักงานสหกรณ์จังหวัดระยอง</p>
+                        <a href="tel:038694106" class="inline-block text-lg font-bold text-indigo-700 hover:underline tabular-nums">038-694106</a>
+                    </div>
+
+                    <div class="flex flex-wrap justify-center gap-2.5">
+                        <button onclick="switchTab('payment')" type="button"
+                            class="inline-flex items-center gap-2 bg-indigo-700 hover:bg-indigo-800 text-white py-2.5 px-5 rounded-xl font-medium text-sm transition-colors">
+                            แจ้งชำระเงิน
+                        </button>
+                        <button onclick="switchTab('status')" type="button"
+                            class="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 py-2.5 px-5 rounded-xl font-medium text-sm transition-colors">
+                            ตรวจสอบสถานะ
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dynamic Booking Form Wrapper -->
+                <div id="bookingFormWrapper" class="hidden space-y-4">
+                    <!-- Edit Mode Indicator -->
+                    <div id="editModeBanner" class="hidden bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+                        <div class="text-xs sm:text-sm">
+                            <p class="font-bold text-amber-900">กำลังแก้ไขรายการจอง <span id="editModeBookingId" class="font-mono"></span></p>
+                            <p class="text-amber-700">ปรับจำนวนที่ต้องการแล้วกดตรวจสอบข้อมูลเพื่อบันทึก</p>
+                        </div>
+                        <button onclick="cancelEditBooking()" type="button"
+                            class="text-xs font-semibold text-amber-800 bg-white border border-amber-300 hover:bg-amber-100 px-3 py-1.5 rounded-lg shrink-0 transition-colors">
+                            ยกเลิกแก้ไข
+                        </button>
+                    </div>
+
+                    <div id="dynamicBookingForm" class="space-y-4">
+                        <!-- Populated dynamically by app.js -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Sticky Live Order Summary Bar (visible on booking tab when form is open) -->
+            <div id="liveBookingBar" class="hidden live-booking-bar px-3 sm:px-4">
+                <div class="max-w-3xl mx-auto live-booking-bar-inner rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="text-[11px] text-slate-500 truncate">
+                            รวม <span id="liveItemCount" class="font-semibold text-slate-700 tabular-nums">0</span> รายการ
+                        </p>
+                        <p class="text-base sm:text-lg font-bold text-slate-900 tabular-nums">
+                            <span id="liveBookingTotal">0</span> <span class="text-xs font-medium text-slate-500">บาท</span>
+                        </p>
+                    </div>
+                    <button onclick="previewBooking()" type="button"
+                        class="bg-indigo-700 hover:bg-indigo-800 active:scale-[0.98] text-white py-2.5 px-5 rounded-xl font-semibold text-sm transition-all shrink-0 shadow-xs">
+                        ตรวจสอบการจอง
+                    </button>
                 </div>
             </div>
 
             <!-- TAB 2: Payment Tab -->
-            <div id="content-payment" class="hidden max-w-4xl mx-auto">
-                <div class="modern-card p-6 md:p-8 space-y-6">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
+            <section id="content-payment" class="hidden max-w-3xl mx-auto space-y-4">
+                <div class="surface-card p-4 sm:p-6 space-y-4">
+                    <div class="flex items-start justify-between gap-3">
                         <div>
-                            <h2 class="text-xl md:text-2xl font-bold text-slate-900 flex items-center gap-2.5">
-                                <span>💰</span> แจ้งชำระเงินและแนบสลิป
-                            </h2>
-                            <p class="text-xs md:text-sm text-slate-500 mt-1">เลือกรายการสหกรณ์ของท่านเพื่อดูยอดเงินและแนบหลักฐานการโอน</p>
+                            <h2 class="text-lg sm:text-xl font-bold text-slate-900">แจ้งชำระเงิน</h2>
+                            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">เลือกรายการสหกรณ์ของท่านเพื่อดูยอดเงินและแนบสลิป</p>
                         </div>
+                        <span id="paymentCountBadge" class="text-xs font-semibold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full tabular-nums shrink-0">0 รายการ</span>
                     </div>
 
-                    <!-- Search Box for Payment -->
                     <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                            🔍
-                        </div>
-                        <input type="text" id="paymentSearchInput"
-                            placeholder="ค้นหาด้วยชื่อสหกรณ์ หรือ Booking ID..."
-                            class="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition-all text-sm bg-white"
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        <input type="search" id="paymentSearchInput"
+                            placeholder="ค้นหาชื่อสหกรณ์ หรือ Booking ID..."
+                            class="app-input pl-10 text-sm"
                             oninput="filterPaymentTable(this.value)">
                     </div>
 
-                    <!-- Table for Payment Selection -->
-                    <div class="overflow-hidden border border-slate-200 rounded-2xl shadow-sm bg-white">
-                        <div class="overflow-x-auto max-h-96 custom-scrollbar">
-                            <table class="w-full text-left border-collapse">
-                                <thead class="bg-slate-50 sticky top-0 border-b border-slate-200 z-10">
-                                    <tr>
-                                        <th class="p-3.5 text-xs font-bold text-slate-600 uppercase tracking-wider w-2/5 sm:w-1/3">
-                                            Booking ID
-                                        </th>
-                                        <th class="p-3.5 text-xs font-bold text-slate-600 uppercase tracking-wider w-3/5 sm:w-2/3">
-                                            ชื่อสหกรณ์ / หน่วยงาน
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody id="paymentCoopTableBody" class="divide-y divide-slate-100 text-sm">
-                                    <!-- Populated by JS -->
-                                </tbody>
-                            </table>
-                        </div>
-                        
-                        <div id="paymentNoData" class="hidden p-8 text-center text-slate-400 text-sm">
-                            ไม่พบข้อมูลการจองที่รอชำระ
-                        </div>
+                    <!-- Minimalist List Container -->
+                    <div id="paymentCoopList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white">
+                        <!-- Populated by JS -->
+                    </div>
 
-                        <!-- Pagination Controls -->
-                        <div id="paymentPagination" class="hidden flex justify-between items-center px-4 py-3 bg-slate-50/80 border-t border-slate-200 text-xs text-slate-600">
-                            <span id="paymentPageInfo">หน้า 1 จาก 1</span>
-                            <div class="space-x-1.5">
-                                <button id="paymentPrevBtn" onclick="changePaymentPage(-1)"
-                                    class="px-3 py-1.5 border border-slate-200 rounded-lg hover:bg-white bg-slate-100 text-slate-700 font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-all">
-                                    ← ก่อนหน้า
-                                </button>
-                                <button id="paymentNextBtn" onclick="changePaymentPage(1)"
-                                    class="px-3 py-1.5 border border-slate-200 rounded-lg hover:bg-white bg-slate-100 text-slate-700 font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-all">
-                                    ถัดไป →
-                                </button>
-                            </div>
+                    <div id="paymentNoData" class="hidden py-10 text-center text-slate-400 text-sm">
+                        ไม่พบข้อมูลการจองที่รอชำระ
+                    </div>
+
+                    <!-- Pagination Controls -->
+                    <div id="paymentPagination" class="hidden flex justify-between items-center pt-1 text-xs text-slate-600">
+                        <span id="paymentPageInfo" class="tabular-nums">หน้า 1 จาก 1</span>
+                        <div class="flex gap-1.5">
+                            <button id="paymentPrevBtn" onclick="changePaymentPage(-1)" type="button"
+                                class="px-3 py-1.5 border border-slate-200 rounded-lg hover:bg-slate-50 bg-white text-slate-700 font-medium disabled:opacity-40 disabled:cursor-not-allowed">
+                                ก่อนหน้า
+                            </button>
+                            <button id="paymentNextBtn" onclick="changePaymentPage(1)" type="button"
+                                class="px-3 py-1.5 border border-slate-200 rounded-lg hover:bg-slate-50 bg-white text-slate-700 font-medium disabled:opacity-40 disabled:cursor-not-allowed">
+                                ถัดไป
+                            </button>
                         </div>
                     </div>
                 </div>
-            </div>
+            </section>
 
             <!-- TAB 3: Status Tab (Public) -->
-            <div id="content-status" class="hidden max-w-4xl mx-auto">
-                <div class="modern-card p-6 md:p-8 space-y-6">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
-                        <div>
-                            <h2 class="text-xl md:text-2xl font-bold text-slate-900 flex items-center gap-2.5">
-                                <span>📜</span> ตรวจสอบสถานะการชำระเงิน
-                            </h2>
-                            <p class="text-xs md:text-sm text-slate-500 mt-1">ติดตามสถานะการจองและการยืนยันยอดชำระเงินแบบสาธารณะ</p>
+            <section id="content-status" class="hidden max-w-4xl mx-auto space-y-4">
+                <div class="surface-card p-4 sm:p-6 space-y-4">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-900">ตรวจสอบสถานะการชำระเงิน</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">ติดตามสถานะการจองและการยืนยันยอดชำระเงิน</p>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+                        <div class="relative flex-1">
+                            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                            <input type="search" id="statusSearchInput"
+                                placeholder="ค้นหาชื่อสหกรณ์ สี หรือ Booking ID..."
+                                class="app-input pl-10 text-sm"
+                                oninput="searchStatusTable(this.value)">
+                        </div>
+                        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                            <button type="button" onclick="setStatusFilter('all')" data-status-filter="all" class="filter-pill active">ทั้งหมด</button>
+                            <button type="button" onclick="setStatusFilter('รอชำระ')" data-status-filter="รอชำระ" class="filter-pill">รอชำระ</button>
+                            <button type="button" onclick="setStatusFilter('รอตรวจสอบ')" data-status-filter="รอตรวจสอบ" class="filter-pill">รอตรวจสอบ</button>
+                            <button type="button" onclick="setStatusFilter('ชำระแล้ว')" data-status-filter="ชำระแล้ว" class="filter-pill">ชำระแล้ว</button>
                         </div>
                     </div>
 
-                    <!-- Search Box -->
-                    <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                            🔍
-                        </div>
-                        <input type="text" id="statusSearchInput"
-                            placeholder="ค้นหาชื่อสหกรณ์ หรือ Booking ID..."
-                            class="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition-all text-sm bg-white"
-                            oninput="searchStatusTable(this.value)">
-                    </div>
-
-                    <!-- Status Table -->
-                    <div class="overflow-hidden border border-slate-200 rounded-2xl shadow-sm bg-white">
+                    <!-- Responsive Status Table / List -->
+                    <div class="overflow-hidden border border-slate-200 rounded-xl bg-white">
                         <div class="overflow-x-auto custom-scrollbar">
                             <table class="w-full text-left border-collapse text-sm">
-                                <thead class="bg-slate-50 border-b border-slate-200">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500">
                                     <tr>
-                                        <th class="p-3.5 text-xs font-bold text-slate-600 uppercase tracking-wider text-center w-28">Booking ID</th>
-                                        <th class="p-3.5 text-xs font-bold text-slate-600 uppercase tracking-wider text-center w-28">สีทีม</th>
-                                        <th class="p-3.5 text-xs font-bold text-slate-600 uppercase tracking-wider">สหกรณ์ / หน่วยงาน</th>
-                                        <th class="p-3.5 text-xs font-bold text-slate-600 uppercase tracking-wider text-center w-36">สถานะการชำระ</th>
+                                        <th class="p-3 whitespace-nowrap">Booking ID</th>
+                                        <th class="p-3 whitespace-nowrap">สหกรณ์ / หน่วยงาน</th>
+                                        <th class="p-3 whitespace-nowrap text-center">สีทีม</th>
+                                        <th class="p-3 whitespace-nowrap text-center">สถานะ</th>
                                     </tr>
                                 </thead>
                                 <tbody id="publicStatusTableBody" class="divide-y divide-slate-100">
@@ -241,302 +308,148 @@
                                 </tbody>
                             </table>
                         </div>
+                    </div>
 
-                        <!-- Pagination Controls -->
-                        <div id="statusPagination" class="flex items-center justify-between px-4 py-3.5 border-t border-slate-200 bg-slate-50/80 text-xs text-slate-600">
-                            <button onclick="changeStatusPage(-1)" id="statusPrevBtn"
-                                class="px-3.5 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm">
-                                ← ก่อนหน้า
+                    <div id="statusPagination" class="hidden flex items-center justify-between text-xs text-slate-600">
+                        <span id="statusPageInfo" class="tabular-nums">หน้า 1 จาก 1</span>
+                        <div class="flex gap-1.5">
+                            <button onclick="changeStatusPage(-1)" id="statusPrevBtn" type="button"
+                                class="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 font-medium disabled:opacity-40 disabled:cursor-not-allowed">
+                                ก่อนหน้า
                             </button>
-                            <span id="statusPageInfo" class="font-medium">หน้า 1 จาก 1</span>
-                            <button onclick="changeStatusPage(1)" id="statusNextBtn"
-                                class="px-3.5 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm">
-                                ถัดไป →
+                            <button onclick="changeStatusPage(1)" id="statusNextBtn" type="button"
+                                class="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 font-medium disabled:opacity-40 disabled:cursor-not-allowed">
+                                ถัดไป
                             </button>
                         </div>
                     </div>
                 </div>
-            </div>
+            </section>
 
             <!-- TAB 4: Summary Tab (Admin Dashboard) -->
-            <div id="content-summary" class="hidden max-w-6xl mx-auto space-y-6">
-                <div class="modern-card p-6 md:p-8 space-y-6">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+            <section id="content-summary" class="hidden space-y-4">
+                <div class="surface-card p-4 sm:p-6 space-y-5">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-4">
                         <div>
-                            <h2 class="text-xl md:text-2xl font-bold text-slate-900 flex items-center gap-2.5">
-                                <span>📊</span> สรุปข้อมูลทั้งหมด (Admin Dashboard)
-                            </h2>
-                            <p class="text-xs md:text-sm text-slate-500 mt-1">ภาพรวมยอดสั่งผลิต รายได้ และสถิติกิจกรรมประจำงาน</p>
+                            <h2 class="text-lg sm:text-xl font-bold text-slate-900">สรุปข้อมูลทั้งหมด (Admin)</h2>
+                            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">ภาพรวมยอดสั่งผลิต รายได้ และสถานะการแจกจ่าย</p>
                         </div>
 
                         <!-- Date Range & Filter -->
                         <div class="flex flex-wrap items-center gap-2">
-                            <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
-                                <span class="text-slate-500 font-medium">📅</span>
-                                <input type="date" id="summaryStartDate" onchange="updateSummaryTab()"
-                                    class="bg-transparent text-slate-700 font-medium outline-none" title="วันที่เริ่มต้น">
-                                <span class="text-slate-400">ถึง</span>
-                                <input type="date" id="summaryEndDate" onchange="updateSummaryTab()"
-                                    class="bg-transparent text-slate-700 font-medium outline-none" title="วันที่สิ้นสุด">
+                            <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs">
+                                <input type="date" id="summaryStartDate" onchange="updateSummaryTab()" class="bg-transparent text-slate-700 outline-none" title="วันที่เริ่มต้น">
+                                <span class="text-slate-400">-</span>
+                                <input type="date" id="summaryEndDate" onchange="updateSummaryTab()" class="bg-transparent text-slate-700 outline-none" title="วันที่สิ้นสุด">
+                                <button type="button" onclick="clearSummaryDateFilter()" id="clearDateFilterBtn" class="hidden text-slate-400 hover:text-slate-700 px-1 font-bold" title="ล้างช่วงวันที่">&times;</button>
                             </div>
                             <select id="summaryFilter" onchange="updateSummaryCards()"
-                                class="px-3 py-1.5 border border-slate-200 rounded-xl bg-white text-slate-700 text-xs font-semibold focus:outline-none focus:border-indigo-500 shadow-sm">
-                                <option value="all">📊 ข้อมูลทั้งหมด</option>
-                                <option value="paid">✅ ชำระเงินแล้ว</option>
-                                <option value="pending">⏳ ยังไม่ชำระ / รอตรวจ</option>
+                                class="px-3 py-1.5 border border-slate-200 rounded-xl bg-white text-slate-700 text-xs font-semibold outline-none focus:border-indigo-500">
+                                <option value="all">ทั้งหมด</option>
+                                <option value="paid">ชำระเงินแล้ว</option>
+                                <option value="pending">ยังไม่ชำระ / รอตรวจ</option>
                             </select>
                         </div>
                     </div>
 
-                    <!-- Modern Summary KPI Cards -->
-                    <div id="summaryCardsContainer" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4">
-                        <div class="bg-gradient-to-br from-blue-50 to-indigo-50/50 border border-blue-100 rounded-2xl p-4 text-center shadow-sm">
-                            <p class="text-2xl md:text-3xl font-extrabold text-blue-700" id="cardCoops">0</p>
-                            <p class="text-xs font-medium text-blue-600/80 mt-1">สหกรณ์</p>
+                    <!-- KPI Grid -->
+                    <div id="summaryCardsContainer" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5">
+                            <p class="text-[11px] font-medium text-slate-500">สหกรณ์</p>
+                            <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums" id="cardCoops">0</p>
                         </div>
-                        <div class="bg-gradient-to-br from-emerald-50 to-green-50/50 border border-emerald-100 rounded-2xl p-4 text-center shadow-sm">
-                            <p class="text-2xl md:text-3xl font-extrabold text-emerald-700" id="cardShirts">0</p>
-                            <p class="text-xs font-medium text-emerald-600/80 mt-1">เสื้อทั้งหมด (ตัว)</p>
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5">
+                            <p class="text-[11px] font-medium text-slate-500">เสื้อ (ตัว)</p>
+                            <p class="text-2xl font-bold text-indigo-700 mt-1 tabular-nums" id="cardShirts">0</p>
                         </div>
-                        <div class="bg-gradient-to-br from-purple-50 to-violet-50/50 border border-purple-100 rounded-2xl p-4 text-center shadow-sm">
-                            <p class="text-2xl md:text-3xl font-extrabold text-purple-700" id="cardFlowers">0</p>
-                            <p class="text-xs font-medium text-purple-600/80 mt-1">พานพุ่ม (พาน)</p>
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5">
+                            <p class="text-[11px] font-medium text-slate-500">พานพุ่ม (พาน)</p>
+                            <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums" id="cardFlowers">0</p>
                         </div>
-                        <div class="bg-gradient-to-br from-rose-50 to-pink-50/50 border border-rose-100 rounded-2xl p-4 text-center shadow-sm">
-                            <p class="text-2xl md:text-3xl font-extrabold text-rose-700" id="cardTables">0</p>
-                            <p class="text-xs font-medium text-rose-600/80 mt-1">โต๊ะจีน (โต๊ะ)</p>
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5">
+                            <p class="text-[11px] font-medium text-slate-500">โต๊ะจีน (โต๊ะ)</p>
+                            <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums" id="cardTables">0</p>
                         </div>
-                        <div class="bg-gradient-to-br from-teal-50 to-cyan-50/50 border border-teal-100 rounded-2xl p-4 text-center shadow-sm">
-                            <p class="text-2xl md:text-3xl font-extrabold text-teal-700" id="cardSponsor">0</p>
-                            <p class="text-xs font-medium text-teal-600/80 mt-1">เงินสนับสนุน (บาท)</p>
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5">
+                            <p class="text-[11px] font-medium text-slate-500">สนับสนุน (บาท)</p>
+                            <p class="text-2xl font-bold text-emerald-700 mt-1 tabular-nums" id="cardSponsor">0</p>
                         </div>
-                        <div class="bg-gradient-to-br from-amber-50 to-orange-50/50 border border-amber-100 rounded-2xl p-4 text-center shadow-sm">
-                            <p class="text-2xl md:text-3xl font-extrabold text-amber-700" id="cardRevenue">0</p>
-                            <p class="text-xs font-medium text-amber-600/80 mt-1">ยอดรวมทั้งหมด (บาท)</p>
+                        <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3.5">
+                            <p class="text-[11px] font-medium text-indigo-700">ยอดรวม (บาท)</p>
+                            <p class="text-2xl font-bold text-indigo-800 mt-1 tabular-nums" id="cardRevenue">0</p>
                         </div>
                     </div>
 
-                    <!-- Shirt Size Breakdown -->
-                    <div class="border border-slate-200/80 rounded-2xl p-5 bg-slate-50/50 space-y-4">
-                        <div class="flex flex-wrap items-center justify-between gap-3">
-                            <h3 class="text-base md:text-lg font-bold text-slate-800 flex items-center gap-2">
-                                <span>👕</span> สรุปยอดเสื้อตามไซส์ (ส่งสั่งผลิต)
-                            </h3>
+                    <!-- Shirt Size Breakdown (Dynamic) -->
+                    <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-sm sm:text-base font-bold text-slate-800">สรุปยอดเสื้อตามไซส์</h3>
                             <select id="shirtSummaryFilter" onchange="updateShirtSummary()"
-                                class="px-3 py-1.5 border border-slate-200 rounded-xl bg-white text-slate-700 text-xs font-semibold focus:outline-none focus:border-indigo-500 shadow-sm">
-                                <option value="all">📊 ทั้งหมด</option>
-                                <option value="paid">✅ ชำระแล้ว</option>
-                                <option value="pending">⏳ รอชำระ</option>
+                                class="px-3 py-1.5 border border-slate-200 rounded-xl bg-white text-slate-700 text-xs font-semibold outline-none focus:border-indigo-500">
+                                <option value="all">ทั้งหมด</option>
+                                <option value="paid">ชำระแล้ว</option>
+                                <option value="pending">รอชำระ / รอตรวจ</option>
                             </select>
                         </div>
 
-                        <!-- 12 Sizes Grid -->
-                        <div class="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-2 text-center">
-                            <div class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-2xs">
-                                <p class="text-xs text-slate-500 font-semibold">SS</p>
-                                <p class="text-lg font-bold text-slate-800 mt-0.5" id="totalSS">0</p>
-                            </div>
-                            <div class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-2xs">
-                                <p class="text-xs text-slate-500 font-semibold">S</p>
-                                <p class="text-lg font-bold text-slate-800 mt-0.5" id="totalS">0</p>
-                            </div>
-                            <div class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-2xs">
-                                <p class="text-xs text-slate-500 font-semibold">M</p>
-                                <p class="text-lg font-bold text-slate-800 mt-0.5" id="totalM">0</p>
-                            </div>
-                            <div class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-2xs">
-                                <p class="text-xs text-slate-500 font-semibold">L</p>
-                                <p class="text-lg font-bold text-slate-800 mt-0.5" id="totalL">0</p>
-                            </div>
-                            <div class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-2xs">
-                                <p class="text-xs text-slate-500 font-semibold">XL</p>
-                                <p class="text-lg font-bold text-slate-800 mt-0.5" id="totalXL">0</p>
-                            </div>
-                            <div class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-2xs">
-                                <p class="text-xs text-slate-500 font-semibold">2XL</p>
-                                <p class="text-lg font-bold text-slate-800 mt-0.5" id="total2XL">0</p>
-                            </div>
-                            <div class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-2xs">
-                                <p class="text-xs text-slate-500 font-semibold">3XL</p>
-                                <p class="text-lg font-bold text-slate-800 mt-0.5" id="total3XL">0</p>
-                            </div>
-                            <div class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-2xs">
-                                <p class="text-xs text-slate-500 font-semibold">4XL</p>
-                                <p class="text-lg font-bold text-slate-800 mt-0.5" id="total4XL">0</p>
-                            </div>
-                            <div class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-2xs">
-                                <p class="text-xs text-slate-500 font-semibold">5XL</p>
-                                <p class="text-lg font-bold text-slate-800 mt-0.5" id="total5XL">0</p>
-                            </div>
-                            <div class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-2xs">
-                                <p class="text-xs text-slate-500 font-semibold">6XL</p>
-                                <p class="text-lg font-bold text-slate-800 mt-0.5" id="total6XL">0</p>
-                            </div>
-                            <div class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-2xs">
-                                <p class="text-xs text-slate-500 font-semibold">7XL</p>
-                                <p class="text-lg font-bold text-slate-800 mt-0.5" id="total7XL">0</p>
-                            </div>
-                            <div class="bg-purple-50 rounded-xl p-2.5 border border-purple-200 shadow-2xs">
-                                <p class="text-xs text-purple-600 font-semibold">พิเศษ</p>
-                                <p class="text-lg font-bold text-purple-800 mt-0.5" id="totalSpecial">0</p>
-                            </div>
+                        <div id="shirtSizeGrid" class="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-2 text-center">
+                            <!-- Populated dynamically by app.js -->
                         </div>
 
-                        <!-- Team Color & Size Matrix Table -->
-                        <div class="pt-3">
-                            <h4 class="text-sm font-bold text-slate-700 mb-2.5 flex items-center gap-1.5">
-                                <span>🎨</span> สรุปยอดเสื้อจำแนกตามสีทีมกีฬา
-                            </h4>
-                            <div class="overflow-x-auto rounded-xl border border-slate-200 custom-scrollbar bg-white">
-                                <table class="w-full border-collapse text-xs text-center">
-                                    <thead>
-                                        <tr class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                                            <th class="p-2.5 text-left table-sticky-col">สีทีม</th>
-                                            <th class="p-2">SS</th>
-                                            <th class="p-2">S</th>
-                                            <th class="p-2">M</th>
-                                            <th class="p-2">L</th>
-                                            <th class="p-2">XL</th>
-                                            <th class="p-2">2XL</th>
-                                            <th class="p-2">3XL</th>
-                                            <th class="p-2">4XL</th>
-                                            <th class="p-2">5XL</th>
-                                            <th class="p-2">6XL</th>
-                                            <th class="p-2">7XL</th>
-                                            <th class="p-2 text-purple-600">พิเศษ</th>
-                                            <th class="p-2 font-extrabold bg-slate-100">รวม</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-slate-100">
-                                        <tr class="hover:bg-emerald-50/40">
-                                            <td class="p-2.5 text-left font-bold text-emerald-700 table-sticky-col">🟢 สีเขียว</td>
-                                            <td class="p-2" id="greenSS">0</td>
-                                            <td class="p-2" id="greenS">0</td>
-                                            <td class="p-2" id="greenM">0</td>
-                                            <td class="p-2" id="greenL">0</td>
-                                            <td class="p-2" id="greenXL">0</td>
-                                            <td class="p-2" id="green2XL">0</td>
-                                            <td class="p-2" id="green3XL">0</td>
-                                            <td class="p-2" id="green4XL">0</td>
-                                            <td class="p-2" id="green5XL">0</td>
-                                            <td class="p-2" id="green6XL">0</td>
-                                            <td class="p-2" id="green7XL">0</td>
-                                            <td class="p-2 text-purple-700" id="greenSpecial">0</td>
-                                            <td class="p-2 font-bold text-emerald-700 bg-slate-50" id="greenTotal">0</td>
-                                        </tr>
-                                        <tr class="hover:bg-blue-50/40">
-                                            <td class="p-2.5 text-left font-bold text-blue-700 table-sticky-col">🔵 สีฟ้า</td>
-                                            <td class="p-2" id="blueSS">0</td>
-                                            <td class="p-2" id="blueS">0</td>
-                                            <td class="p-2" id="blueM">0</td>
-                                            <td class="p-2" id="blueL">0</td>
-                                            <td class="p-2" id="blueXL">0</td>
-                                            <td class="p-2" id="blue2XL">0</td>
-                                            <td class="p-2" id="blue3XL">0</td>
-                                            <td class="p-2" id="blue4XL">0</td>
-                                            <td class="p-2" id="blue5XL">0</td>
-                                            <td class="p-2" id="blue6XL">0</td>
-                                            <td class="p-2" id="blue7XL">0</td>
-                                            <td class="p-2 text-purple-700" id="blueSpecial">0</td>
-                                            <td class="p-2 font-bold text-blue-700 bg-slate-50" id="blueTotal">0</td>
-                                        </tr>
-                                        <tr class="hover:bg-purple-50/40">
-                                            <td class="p-2.5 text-left font-bold text-purple-700 table-sticky-col">🟣 สีม่วง</td>
-                                            <td class="p-2" id="purpleSS">0</td>
-                                            <td class="p-2" id="purpleS">0</td>
-                                            <td class="p-2" id="purpleM">0</td>
-                                            <td class="p-2" id="purpleL">0</td>
-                                            <td class="p-2" id="purpleXL">0</td>
-                                            <td class="p-2" id="purple2XL">0</td>
-                                            <td class="p-2" id="purple3XL">0</td>
-                                            <td class="p-2" id="purple4XL">0</td>
-                                            <td class="p-2" id="purple5XL">0</td>
-                                            <td class="p-2" id="purple6XL">0</td>
-                                            <td class="p-2" id="purple7XL">0</td>
-                                            <td class="p-2 text-purple-700" id="purpleSpecial">0</td>
-                                            <td class="p-2 font-bold text-purple-700 bg-slate-50" id="purpleTotal">0</td>
-                                        </tr>
-                                        <tr class="hover:bg-rose-50/40">
-                                            <td class="p-2.5 text-left font-bold text-rose-700 table-sticky-col">💗 สีชมพู</td>
-                                            <td class="p-2" id="pinkSS">0</td>
-                                            <td class="p-2" id="pinkS">0</td>
-                                            <td class="p-2" id="pinkM">0</td>
-                                            <td class="p-2" id="pinkL">0</td>
-                                            <td class="p-2" id="pinkXL">0</td>
-                                            <td class="p-2" id="pink2XL">0</td>
-                                            <td class="p-2" id="pink3XL">0</td>
-                                            <td class="p-2" id="pink4XL">0</td>
-                                            <td class="p-2" id="pink5XL">0</td>
-                                            <td class="p-2" id="pink6XL">0</td>
-                                            <td class="p-2" id="pink7XL">0</td>
-                                            <td class="p-2 text-purple-700" id="pinkSpecial">0</td>
-                                            <td class="p-2 font-bold text-rose-700 bg-slate-50" id="pinkTotal">0</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
+                        <!-- Dynamic Color & Size Matrix -->
+                        <div class="overflow-x-auto rounded-xl border border-slate-200 custom-scrollbar bg-white">
+                            <table class="w-full border-collapse text-xs text-center">
+                                <thead id="shirtMatrixHead"></thead>
+                                <tbody id="shirtMatrixBody" class="divide-y divide-slate-100"></tbody>
+                            </table>
                         </div>
 
-                        <!-- PDF Export Banner -->
-                        <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-xl p-4 mt-4">
-                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                <div>
-                                    <h4 class="font-bold text-amber-900 text-sm flex items-center gap-1.5">
-                                        📄 ดาวน์โหลด PDF สรุปยอดเสื้อ (สำหรับส่งร้านค้าผลิต)
-                                    </h4>
-                                    <p class="text-xs text-amber-700 mt-0.5">แบ่งตามสีทีมและจัดแยกตามไซส์อย่างชัดเจน</p>
-                                </div>
-                                <div class="flex flex-wrap gap-2">
-                                    <button onclick="generateDetailedSummaryPDF('all')"
-                                        class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold py-2 px-3.5 rounded-lg shadow-sm transition-all flex items-center gap-1">
-                                        📊 ทั้งหมด
-                                    </button>
-                                    <button onclick="generateDetailedSummaryPDF('pending')"
-                                        class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold py-2 px-3.5 rounded-lg shadow-sm transition-all flex items-center gap-1">
-                                        ⏳ รอชำระ
-                                    </button>
-                                    <button onclick="generateDetailedSummaryPDF('paid')"
-                                        class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2 px-3.5 rounded-lg shadow-sm transition-all flex items-center gap-1">
-                                        ✅ ชำระแล้ว
-                                    </button>
-                                </div>
+                        <!-- PDF Export Actions -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                            <p class="text-xs text-slate-500">ส่งออกรายงานสรุปยอดผลิต (PDF)</p>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="generateDetailedSummaryPDF('all')" type="button"
+                                    class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold py-1.5 px-3 rounded-lg transition-colors">
+                                    PDF ทั้งหมด
+                                </button>
+                                <button onclick="generateDetailedSummaryPDF('pending')" type="button"
+                                    class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold py-1.5 px-3 rounded-lg transition-colors">
+                                    PDF รอชำระ
+                                </button>
+                                <button onclick="generateDetailedSummaryPDF('paid')" type="button"
+                                    class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-1.5 px-3 rounded-lg transition-colors">
+                                    PDF ชำระแล้ว
+                                </button>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Detail Summary Table -->
+                    <!-- Cooperative Detail Table -->
                     <div class="space-y-3">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <h3 class="text-base md:text-lg font-bold text-slate-800 flex items-center gap-2">
-                                <span>📋</span> รายชื่อสหกรณ์และรายละเอียดการจอง
-                            </h3>
-                            <div class="relative w-full sm:w-72">
-                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 text-xs">
-                                    🔍
-                                </div>
-                                <input type="text" id="summarySearchInput" placeholder="ค้นหาชื่อสหกรณ์..."
-                                    class="w-full pl-8 pr-3 py-2 border border-slate-200 rounded-xl text-xs focus:border-indigo-500 focus:outline-none bg-white shadow-2xs"
-                                    oninput="searchSummaryTable(this.value)">
-                            </div>
+                            <h3 class="text-sm sm:text-base font-bold text-slate-800">รายชื่อสหกรณ์และรายละเอียดการจอง</h3>
+                            <input type="search" id="summarySearchInput" placeholder="ค้นหาชื่อสหกรณ์ หรือ ID..."
+                                class="app-input sm:w-64 text-xs py-2"
+                                oninput="searchSummaryTable(this.value)">
                         </div>
 
-                        <div class="overflow-hidden border border-slate-200 rounded-2xl shadow-sm bg-white">
+                        <div class="overflow-hidden border border-slate-200 rounded-xl bg-white">
                             <div class="overflow-x-auto custom-scrollbar">
                                 <table class="w-full border-collapse text-xs text-left">
                                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
                                         <tr>
-                                            <th class="p-3 font-bold table-sticky-col">สหกรณ์</th>
-                                            <th class="p-3 text-center font-bold">สีทีม</th>
-                                            <th class="p-3 text-center font-bold">เสื้อ</th>
-                                            <th class="p-3 text-center font-bold">พานพุ่ม</th>
-                                            <th class="p-3 text-center font-bold">โต๊ะจีน</th>
-                                            <th class="p-3 text-center font-bold">สนับสนุน</th>
-                                            <th class="p-3 text-center font-bold">ยอดรวม</th>
-                                            <th class="p-3 text-center font-bold">รายละเอียด</th>
-                                            <th class="p-3 text-center font-bold">สถานะ</th>
-                                            <th id="bookingIdHeader" class="p-3 text-center font-bold hidden">Booking ID</th>
-                                            <th id="pdfExportHeader" class="p-3 text-center font-bold hidden">เอกสาร</th>
-                                            <th id="distributionHeader" class="p-3 text-center font-bold hidden">การแจกจ่าย</th>
+                                            <th class="p-3 font-semibold table-sticky-col">สหกรณ์</th>
+                                            <th class="p-3 text-center font-semibold">สีทีม</th>
+                                            <th class="p-3 text-center font-semibold">เสื้อ</th>
+                                            <th class="p-3 text-center font-semibold">พานพุ่ม</th>
+                                            <th class="p-3 text-center font-semibold">โต๊ะจีน</th>
+                                            <th class="p-3 text-center font-semibold">สนับสนุน</th>
+                                            <th class="p-3 text-center font-semibold">ยอดรวม</th>
+                                            <th class="p-3 text-center font-semibold">รายการ</th>
+                                            <th class="p-3 text-center font-semibold">สถานะ</th>
+                                            <th id="bookingIdHeader" class="p-3 text-center font-semibold hidden">Booking ID</th>
+                                            <th id="pdfExportHeader" class="p-3 text-center font-semibold hidden">เอกสาร</th>
+                                            <th id="distributionHeader" class="p-3 text-center font-semibold hidden">แจกจ่าย</th>
                                         </tr>
                                     </thead>
                                     <tbody id="summaryTableBody" class="divide-y divide-slate-100">
@@ -544,96 +457,85 @@
                                     </tbody>
                                 </table>
                             </div>
+                        </div>
 
-                            <!-- Pagination Controls -->
-                            <div id="summaryPagination" class="flex items-center justify-between px-4 py-3 border-t border-slate-200 bg-slate-50/80 text-xs text-slate-600">
-                                <button onclick="changeSummaryPage(-1)" id="summaryPrevBtn"
-                                    class="px-3.5 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm">
-                                    ← ก่อนหน้า
+                        <div id="summaryPagination" class="hidden flex items-center justify-between text-xs text-slate-600">
+                            <span id="summaryPageInfo" class="tabular-nums">หน้า 1 จาก 1</span>
+                            <div class="flex gap-1.5">
+                                <button onclick="changeSummaryPage(-1)" id="summaryPrevBtn" type="button"
+                                    class="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 font-medium disabled:opacity-40 disabled:cursor-not-allowed">
+                                    ก่อนหน้า
                                 </button>
-                                <span id="summaryPageInfo" class="font-medium">หน้า 1 จาก 1</span>
-                                <button onclick="changeSummaryPage(1)" id="summaryNextBtn"
-                                    class="px-3.5 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm">
-                                    ถัดไป →
+                                <button onclick="changeSummaryPage(1)" id="summaryNextBtn" type="button"
+                                    class="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 font-medium disabled:opacity-40 disabled:cursor-not-allowed">
+                                    ถัดไป
                                 </button>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
+            </section>
 
             <!-- TAB 5: Settings Tab (Admin Only) -->
-            <div id="content-settings" class="hidden max-w-4xl mx-auto">
-                <div class="modern-card p-6 md:p-8 space-y-6">
+            <section id="content-settings" class="hidden max-w-3xl mx-auto">
+                <div class="surface-card p-4 sm:p-6 space-y-6">
                     <div class="border-b border-slate-100 pb-4">
-                        <h2 class="text-xl md:text-2xl font-bold text-slate-900 flex items-center gap-2.5">
-                            <span>⚙️</span> ตั้งค่าระบบ (Admin Only)
-                        </h2>
-                        <p class="text-xs md:text-sm text-slate-500 mt-1">จัดการ Event, กิจกรรม และการเปิด/ปิดรับจอง</p>
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-900">ตั้งค่าระบบ (Admin)</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">จัดการ Event, รายการกิจกรรม และการเปิด/ปิดรับจอง</p>
                     </div>
 
                     <form id="settingsForm" onsubmit="saveAllSettings(event)" class="space-y-6">
                         <!-- Event Management -->
-                        <div class="space-y-4">
-                            <h3 class="text-base font-bold text-indigo-700 border-b border-slate-200 pb-2 flex items-center gap-2">
-                                <span>🗂️</span> จัดการ Event
-                            </h3>
-                            
-                            <div id="currentEventDisplay" class="bg-indigo-50/60 border border-indigo-100 rounded-2xl p-4">
+                        <div class="space-y-3">
+                            <h3 class="text-sm font-bold text-slate-800">จัดการ Event</h3>
+
+                            <div id="currentEventDisplay" class="bg-indigo-50/60 border border-indigo-100 rounded-xl p-4">
                                 <!-- Rendered by JS -->
                             </div>
 
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">สลับ Event ที่ใช้งาน</label>
-                                    <select id="eventSwitcher" onchange="switchActiveEvent(this.value)"
-                                        class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500 font-medium text-sm bg-white">
+                                    <label class="block text-xs font-medium text-slate-600 mb-1">สลับ Event ที่ใช้งาน</label>
+                                    <select id="eventSwitcher" onchange="switchActiveEvent(this.value)" class="app-input text-sm">
                                         <!-- Populated by JS -->
                                     </select>
                                 </div>
                                 <div class="flex items-end">
                                     <button type="button" onclick="showCreateEventForm()"
-                                        class="w-full bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-all shadow-sm flex items-center justify-center gap-1.5">
-                                        <span>🆕</span> สร้าง Event ใหม่ (ปีถัดไป)
+                                        class="w-full bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors">
+                                        + สร้าง Event ใหม่
                                     </button>
                                 </div>
                             </div>
 
                             <!-- Create New Event Form -->
-                            <div id="createEventForm" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-2xl p-5 space-y-4">
-                                <h4 class="font-bold text-emerald-900 text-sm flex items-center gap-1.5">
-                                    <span>🆕</span> ระบุรายละเอียด Event ใหม่
-                                </h4>
+                            <div id="createEventForm" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                                <h4 class="font-bold text-slate-800 text-sm">รายละเอียด Event ใหม่</h4>
                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Event ID</label>
-                                        <input type="text" id="newEventId" placeholder="CPD2027"
-                                            class="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono text-sm bg-white">
+                                        <label class="block text-xs font-medium text-slate-600 mb-1">Event ID</label>
+                                        <input type="text" id="newEventId" placeholder="CPD2027" class="app-input font-mono text-sm">
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อ Event</label>
-                                        <input type="text" id="newEventName" placeholder="งานวันสหกรณ์แห่งชาติ 2570"
-                                            class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white">
+                                        <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อ Event</label>
+                                        <input type="text" id="newEventName" placeholder="งานวันสหกรณ์แห่งชาติ 2570" class="app-input text-sm">
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-600 mb-1">ปี (พ.ศ.)</label>
-                                        <input type="text" id="newEventYear" placeholder="2570"
-                                            class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white">
+                                        <label class="block text-xs font-medium text-slate-600 mb-1">ปี (พ.ศ.)</label>
+                                        <input type="text" id="newEventYear" placeholder="2570" class="app-input text-sm">
                                     </div>
                                 </div>
-                                <div class="flex items-center gap-2 bg-white p-3 rounded-xl border border-emerald-100">
-                                    <input type="checkbox" id="copyActivities" checked class="w-4 h-4 text-emerald-600 rounded">
-                                    <label for="copyActivities" class="text-xs font-medium text-slate-700 cursor-pointer">
-                                        คัดลอกรายการกิจกรรมจาก Event ปัจจุบัน
-                                    </label>
-                                </div>
+                                <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                                    <input type="checkbox" id="copyActivities" checked class="w-4 h-4 text-indigo-600 rounded">
+                                    <span>คัดลอกรายการกิจกรรมจาก Event ปัจจุบัน</span>
+                                </label>
                                 <div class="flex gap-2">
                                     <button type="button" onclick="document.getElementById('createEventForm').classList.add('hidden')"
-                                        class="flex-1 bg-white border border-slate-200 text-slate-600 py-2 px-3 rounded-lg text-xs font-medium hover:bg-slate-50">
+                                        class="flex-1 bg-white border border-slate-200 text-slate-600 py-2 px-3 rounded-lg text-xs font-medium hover:bg-slate-100">
                                         ยกเลิก
                                     </button>
                                     <button type="button" onclick="createNewEvent()"
-                                        class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-3 rounded-lg text-xs font-bold shadow-sm">
+                                        class="flex-1 bg-indigo-700 hover:bg-indigo-800 text-white py-2 px-3 rounded-lg text-xs font-semibold">
                                         ยืนยันสร้าง Event
                                     </button>
                                 </div>
@@ -641,199 +543,208 @@
                         </div>
 
                         <!-- Event Settings -->
-                        <div class="space-y-4">
-                            <h3 class="text-base font-bold text-indigo-700 border-b border-slate-200 pb-2 flex items-center gap-2">
-                                <span>📅</span> ตั้งค่าสถานะ Event
-                            </h3>
+                        <div class="space-y-3 border-t border-slate-100 pt-5">
+                            <h3 class="text-sm font-bold text-slate-800">สถานะและชื่อกิจกรรม</h3>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อกิจกรรม (แสดงบนหน้าเว็บ)</label>
-                                <input type="text" id="setEventName" class="modern-input">
+                                <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อกิจกรรม (แสดงบนหัวแอป)</label>
+                                <input type="text" id="setEventName" class="app-input">
                             </div>
-                            <div class="flex items-center gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-                                <label class="relative inline-flex items-center cursor-pointer">
+                            <label class="flex items-center justify-between bg-slate-50 p-3.5 rounded-xl border border-slate-200 cursor-pointer">
+                                <span class="text-sm font-semibold text-slate-800">เปิดระบบรับจองกิจกรรม</span>
+                                <span class="relative inline-flex items-center">
                                     <input type="checkbox" id="setIsBookingOpen" class="sr-only peer">
-                                    <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
-                                    <span class="ml-3 text-sm font-semibold text-slate-800">เปิดระบบรับจองกิจกรรม</span>
-                                </label>
-                            </div>
+                                    <span class="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:bg-emerald-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></span>
+                                </span>
+                            </label>
                         </div>
 
                         <!-- Dynamic Activities Management -->
-                        <div class="space-y-4">
-                            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
-                                <h3 class="text-base font-bold text-indigo-700 flex items-center gap-2">
-                                    <span>📦</span> จัดการรายการสินค้า/กิจกรรม
-                                </h3>
+                        <div class="space-y-3 border-t border-slate-100 pt-5">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-sm font-bold text-slate-800">รายการสินค้า / กิจกรรม</h3>
                                 <button type="button" onclick="addNewActivity()"
-                                    class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm flex items-center gap-1">
-                                    ➕ เพิ่มกิจกรรม
+                                    class="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
+                                    + เพิ่มกิจกรรม
                                 </button>
                             </div>
-                            <div id="activitiesContainer" class="space-y-4">
+                            <div id="activitiesContainer" class="space-y-3">
                                 <!-- Populated dynamically by JS -->
                             </div>
                         </div>
 
-                        <!-- Submit Button -->
-                        <div class="pt-4">
+                        <div class="pt-2">
                             <button type="submit" id="saveSettingsBtn"
-                                class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 px-6 rounded-2xl font-bold text-base transition-all shadow-md flex items-center justify-center gap-2">
-                                💾 บันทึกการตั้งค่าทั้งหมด
+                                class="w-full bg-indigo-700 hover:bg-indigo-800 text-white py-3 px-6 rounded-xl font-semibold text-sm transition-colors shadow-xs">
+                                บันทึกการตั้งค่าทั้งหมด
                             </button>
                         </div>
                     </form>
                 </div>
-            </div>
+            </section>
 
         </main>
 
-        <!-- Footer -->
-        <footer class="w-full bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500 mt-auto select-none">
-            <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-                <p class="cursor-pointer hover:text-slate-800 transition-colors" onclick="handleFooterClick()" title="คลิก 5 ครั้งเพื่อเข้าสู่ระบบ Admin">
-                    สำนักงานสหกรณ์จังหวัดระยอง &copy; 2026 ระบบจองเสื้อและกิจกรรมวันสหกรณ์แห่งชาติ
+        <!-- Minimalist Footer -->
+        <footer class="w-full border-t border-slate-200 bg-white/70 py-4 text-center text-xs text-slate-400 mt-auto mb-16 md:mb-0 select-none">
+            <div class="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-1.5">
+                <p class="cursor-pointer hover:text-slate-600 transition-colors" onclick="handleFooterClick()" title="แตะ 5 ครั้งสำหรับ Admin">
+                    สำนักงานสหกรณ์จังหวัดระยอง &copy; 2026
                 </p>
-                <div class="flex items-center gap-3 text-slate-400">
-                    <span id="adminStatusIndicator" class="hidden inline-flex items-center gap-1 text-indigo-600 font-semibold bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-100">
-                        🛡️ Admin Mode
-                    </span>
-                    <span>v1.0.0</span>
-                </div>
+                <span>v2.0.0 PWA</span>
             </div>
         </footer>
+
+        <!-- Mobile Native Bottom Tab Bar -->
+        <nav class="mobile-tab-bar md:hidden fixed bottom-0 inset-x-0 z-40">
+            <div class="flex items-stretch justify-around max-w-md mx-auto">
+                <button onclick="switchTab('booking')" id="mobile-tab-booking" class="mobile-tab-btn active" type="button">
+                    <span class="tab-icon-wrap">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    </span>
+                    <span>จองกิจกรรม</span>
+                </button>
+                <button onclick="switchTab('payment')" id="mobile-tab-payment" class="mobile-tab-btn" type="button">
+                    <span class="tab-icon-wrap">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+                    </span>
+                    <span>แจ้งชำระ</span>
+                </button>
+                <button onclick="switchTab('status')" id="mobile-tab-status" class="mobile-tab-btn" type="button">
+                    <span class="tab-icon-wrap">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                    </span>
+                    <span>สถานะ</span>
+                </button>
+                <button onclick="switchTab('summary')" id="mobile-tab-summary" class="mobile-tab-btn hidden" type="button">
+                    <span class="tab-icon-wrap">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+                    </span>
+                    <span>สรุปยอด</span>
+                </button>
+                <button onclick="switchTab('settings')" id="mobile-tab-settings" class="mobile-tab-btn hidden" type="button">
+                    <span class="tab-icon-wrap">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    </span>
+                    <span>ตั้งค่า</span>
+                </button>
+            </div>
+        </nav>
 
     </div>
 
     <!-- ==================== MODALS ==================== -->
 
-    <!-- 1. ORDER SUCCESS MODAL [NEW!] -->
-    <div id="orderSuccessModal" class="hidden fixed inset-0 modal-backdrop z-[75] flex items-center justify-center p-4">
-        <div class="modern-card modal-content-animated p-6 md:p-8 max-w-lg w-full max-h-[95vh] overflow-y-auto custom-scrollbar shadow-2xl">
-            <div class="text-center mb-5">
-                <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-3xl mx-auto flex items-center justify-center text-3xl mb-3 shadow-inner">
-                    🎉
+    <!-- 1. Order Success Modal -->
+    <div id="orderSuccessModal" class="hidden fixed inset-0 modal-backdrop modal-sheet-wrap z-[60] flex items-center justify-center p-4" data-close-on-backdrop="false">
+        <div class="sheet-dialog p-5 sm:p-6 max-w-md w-full max-h-[92vh] overflow-y-auto custom-scrollbar">
+            <div class="sheet-grabber"></div>
+            <div class="text-center mb-4">
+                <div class="w-12 h-12 bg-emerald-50 text-emerald-600 border border-emerald-200 rounded-2xl mx-auto flex items-center justify-center mb-2.5">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                 </div>
-                <h3 class="text-2xl font-extrabold text-slate-900">ลงทะเบียนจองสำเร็จ!</h3>
-                <p class="text-xs md:text-sm text-slate-500 mt-1">กรุณาบันทึกรหัสการจอง และโอนเงินตามยอดที่ระบุด้านล่าง</p>
+                <h3 class="text-xl font-bold text-slate-900">ลงทะเบียนจองสำเร็จ</h3>
+                <p class="text-xs text-slate-500 mt-0.5">บันทึกรหัสการจองและโอนเงินตามยอดด้านล่าง</p>
             </div>
 
-            <!-- Booking ID Card -->
-            <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-4 mb-4 flex items-center justify-between">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-3 flex items-center justify-between gap-2">
                 <div>
-                    <span class="text-[10px] uppercase font-bold text-indigo-400 tracking-wider">รหัสการจอง (Booking ID)</span>
-                    <p id="successBookingId" class="text-xl font-mono font-extrabold text-indigo-700 tracking-wider mt-0.5">CPD2026-XXXX</p>
+                    <span class="text-[11px] font-medium text-slate-500">Booking ID</span>
+                    <p id="successBookingId" class="text-base font-mono font-bold text-indigo-700 tabular-nums">-</p>
                 </div>
-                <button onclick="copyBookingId()" class="bg-white hover:bg-slate-50 text-indigo-600 border border-indigo-200 px-3 py-1.5 rounded-xl text-xs font-semibold shadow-2xs flex items-center gap-1 transition-all">
-                    <span>📋</span> คัดลอก
+                <button onclick="copyBookingId()" type="button" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg text-xs font-semibold">
+                    คัดลอก
                 </button>
             </div>
 
-            <!-- Amount to Pay -->
-            <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-4 mb-5 text-center">
-                <span class="text-xs text-emerald-700 font-semibold">ยอดเงินที่ต้องชำระทั้งสิ้น</span>
-                <p class="text-3xl font-extrabold text-emerald-700 mt-0.5"><span id="successTotalAmount">0</span> <span class="text-sm font-bold">บาท</span></p>
+            <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 mb-3 text-center">
+                <span class="text-xs text-emerald-700 font-medium">ยอดเงินที่ต้องชำระ</span>
+                <p class="text-2xl font-bold text-emerald-800 mt-0.5 tabular-nums"><span id="successTotalAmount">0</span> <span class="text-sm font-medium">บาท</span></p>
             </div>
 
-            <!-- Bank Transfer Details -->
-            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 mb-5 space-y-3">
-                <div class="flex items-center gap-3">
-                    <img src="https://krungthai.com/dist/resources/images/about-ktb/logo-krungthai.png"
-                        alt="Krungthai Bank" class="w-12 h-12 object-contain bg-white rounded-xl p-1 border border-slate-100">
-                    <div class="flex-1">
-                        <p class="text-xs font-semibold text-slate-500">ธนาคารกรุงไทย</p>
-                        <div class="flex items-center justify-between">
-                            <p class="text-lg font-bold text-blue-700 font-mono tracking-wider">218-0-73086-1</p>
-                            <button onclick="copyBankAccount()" class="text-xs text-blue-600 hover:text-blue-800 font-medium">คัดลอก</button>
-                        </div>
-                        <p class="text-xs text-slate-600 font-medium mt-0.5">ชื่อบัญชี: วันสหกรณ์แห่งชาติจังหวัดระยอง</p>
+            <div class="bg-sky-50/60 border border-sky-200 rounded-xl p-3.5 mb-4 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-sky-600 text-white font-bold text-xs flex items-center justify-center shrink-0">KTB</div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-[11px] text-slate-500">ธนาคารกรุงไทย</p>
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-base font-bold text-sky-800 font-mono tabular-nums">218-0-73086-1</p>
+                        <button onclick="copyBankAccount()" type="button" class="text-xs font-semibold text-sky-700 hover:underline">คัดลอก</button>
                     </div>
+                    <p class="text-xs text-slate-600 truncate">ชื่อบัญชี: วันสหกรณ์แห่งชาติจังหวัดระยอง</p>
                 </div>
             </div>
 
-            <!-- Action Buttons -->
-            <div class="space-y-2.5">
-                <button onclick="proceedToUploadFromSuccess()"
-                    class="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white py-3.5 px-4 rounded-xl font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2">
-                    <span>📤</span> แนบหลักฐานการโอนเงินทันที
+            <div class="space-y-2">
+                <button onclick="proceedToUploadFromSuccess()" type="button"
+                    class="w-full bg-indigo-700 hover:bg-indigo-800 text-white py-3 px-4 rounded-xl font-semibold text-sm transition-colors">
+                    แนบหลักฐานการโอนเงินทันที
                 </button>
-                <button onclick="closeOrderSuccessModal()"
-                    class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 px-4 rounded-xl font-semibold text-xs transition-colors">
-                    โอนเงินภายหลัง (ปิดหน้านี้)
+                <button onclick="closeOrderSuccessModal()" type="button"
+                    class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 px-4 rounded-xl font-medium text-xs transition-colors">
+                    โอนเงินภายหลัง
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- 2. INTERACTIVE SIZE GUIDE MODAL [NEW!] -->
-    <div id="sizeGuideModal" class="hidden fixed inset-0 modal-backdrop z-[70] flex items-center justify-center p-4">
-        <div class="modern-card modal-content-animated p-6 max-w-lg w-full shadow-2xl">
-            <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
-                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                    <span>📏</span> ตารางขนาดไซส์เสื้อมาตรฐาน (รอบอก/ความยาว)
-                </h3>
-                <button onclick="closeSizeGuideModal()" class="text-slate-400 hover:text-slate-600 text-2xl font-light">&times;</button>
+    <!-- 2. Interactive Size Guide Modal -->
+    <div id="sizeGuideModal" class="hidden fixed inset-0 modal-backdrop modal-sheet-wrap z-[60] flex items-center justify-center p-4">
+        <div class="sheet-dialog p-5 sm:p-6 max-w-md w-full max-h-[85vh] overflow-y-auto custom-scrollbar">
+            <div class="sheet-grabber"></div>
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-3">
+                <h3 class="text-base font-bold text-slate-900">ตารางขนาดไซส์เสื้อ</h3>
+                <button onclick="closeSizeGuideModal()" type="button" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
             </div>
             <div class="overflow-hidden rounded-xl border border-slate-200 text-xs">
                 <table class="w-full text-center border-collapse">
-                    <thead class="bg-indigo-50 text-indigo-900 font-bold border-b border-indigo-100">
+                    <thead class="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200">
                         <tr>
-                            <th class="p-2.5">ไซส์ (Size)</th>
-                            <th class="p-2.5">รอบอก (นิ้ว)</th>
-                            <th class="p-2.5">ความยาว (นิ้ว)</th>
+                            <th class="p-2">ไซส์</th>
+                            <th class="p-2">รอบอก (นิ้ว)</th>
+                            <th class="p-2">ความยาว (นิ้ว)</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 text-slate-700">
-                        <tr><td class="p-2 font-bold">SS</td><td class="p-2">34"</td><td class="p-2">25"</td></tr>
-                        <tr class="bg-slate-50/50"><td class="p-2 font-bold">S</td><td class="p-2">36"</td><td class="p-2">26"</td></tr>
-                        <tr><td class="p-2 font-bold">M</td><td class="p-2">38"</td><td class="p-2">27"</td></tr>
-                        <tr class="bg-slate-50/50"><td class="p-2 font-bold">L</td><td class="p-2">40"</td><td class="p-2">28"</td></tr>
-                        <tr><td class="p-2 font-bold">XL</td><td class="p-2">42"</td><td class="p-2">29"</td></tr>
-                        <tr class="bg-slate-50/50"><td class="p-2 font-bold">2XL</td><td class="p-2">44"</td><td class="p-2">30"</td></tr>
-                        <tr><td class="p-2 font-bold">3XL</td><td class="p-2">46"</td><td class="p-2">31"</td></tr>
-                        <tr class="bg-slate-50/50"><td class="p-2 font-bold">4XL</td><td class="p-2">48"</td><td class="p-2">32"</td></tr>
-                        <tr><td class="p-2 font-bold">5XL</td><td class="p-2">50"</td><td class="p-2">33"</td></tr>
-                        <tr class="bg-slate-50/50"><td class="p-2 font-bold">6XL</td><td class="p-2">52"</td><td class="p-2">34"</td></tr>
-                        <tr><td class="p-2 font-bold">7XL</td><td class="p-2">54"</td><td class="p-2">35"</td></tr>
-                        <tr class="bg-purple-50 text-purple-900 font-semibold"><td class="p-2">พิเศษ</td><td class="p-2">สั่งตัดพิเศษ</td><td class="p-2">-</td></tr>
+                    <tbody class="divide-y divide-slate-100 text-slate-700 tabular-nums">
+                        <tr><td class="p-2 font-semibold">SS</td><td class="p-2">34"</td><td class="p-2">25"</td></tr>
+                        <tr><td class="p-2 font-semibold">S</td><td class="p-2">36"</td><td class="p-2">26"</td></tr>
+                        <tr><td class="p-2 font-semibold">M</td><td class="p-2">38"</td><td class="p-2">27"</td></tr>
+                        <tr><td class="p-2 font-semibold">L</td><td class="p-2">40"</td><td class="p-2">28"</td></tr>
+                        <tr><td class="p-2 font-semibold">XL</td><td class="p-2">42"</td><td class="p-2">29"</td></tr>
+                        <tr><td class="p-2 font-semibold">2XL</td><td class="p-2">44"</td><td class="p-2">30"</td></tr>
+                        <tr><td class="p-2 font-semibold">3XL</td><td class="p-2">46"</td><td class="p-2">31"</td></tr>
+                        <tr><td class="p-2 font-semibold">4XL</td><td class="p-2">48"</td><td class="p-2">32"</td></tr>
+                        <tr><td class="p-2 font-semibold">5XL</td><td class="p-2">50"</td><td class="p-2">33"</td></tr>
+                        <tr><td class="p-2 font-semibold">6XL</td><td class="p-2">52"</td><td class="p-2">34"</td></tr>
+                        <tr><td class="p-2 font-semibold">7XL</td><td class="p-2">54"</td><td class="p-2">35"</td></tr>
+                        <tr class="bg-indigo-50/60 text-indigo-900 font-semibold"><td class="p-2">Special</td><td class="p-2">สั่งตัดพิเศษ (63")</td><td class="p-2">25"</td></tr>
                     </tbody>
                 </table>
             </div>
-            <div class="mt-4 text-center">
-                <button onclick="closeSizeGuideModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl font-semibold text-xs transition-colors">
-                    ปิดหน้าต่าง
-                </button>
-            </div>
+            <button onclick="closeSizeGuideModal()" type="button" class="mt-4 w-full bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl font-semibold text-xs">
+                ปิดหน้าต่าง
+            </button>
         </div>
     </div>
 
     <!-- 3. Security Modal (Verify Phone Number) -->
-    <div id="securityModal" class="hidden fixed inset-0 modal-backdrop z-[70] flex items-center justify-center p-4">
-        <div class="modern-card modal-content-animated p-6 w-full max-w-md shadow-2xl">
-            <div class="flex items-center gap-3 mb-4">
-                <div class="w-12 h-12 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-center text-2xl">
-                    🔒
-                </div>
-                <div>
-                    <h3 class="text-lg font-bold text-slate-800">ยืนยันเบอร์โทรศัพท์</h3>
-                    <p class="text-xs text-slate-500">กรุณากรอกเบอร์ที่ท่านระบุไว้ตอนจองเพื่อยืนยันตัวตน</p>
-                </div>
-            </div>
+    <div id="securityModal" class="hidden fixed inset-0 modal-backdrop modal-sheet-wrap z-[60] flex items-center justify-center p-4">
+        <div class="sheet-dialog p-5 sm:p-6 w-full max-w-sm">
+            <div class="sheet-grabber"></div>
+            <h3 class="text-base font-bold text-slate-900">ยืนยันเบอร์โทรศัพท์</h3>
+            <p class="text-xs text-slate-500 mt-0.5 mb-4">กรุณากรอกเบอร์โทรศัพท์ที่ระบุไว้ตอนจองเพื่อยืนยันตัวตน</p>
 
             <div class="space-y-4">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">เบอร์โทรศัพท์ 10 หลัก</label>
-                    <input type="tel" id="verifyBookingPin" placeholder="เช่น 0812345678" maxlength="10"
-                        class="modern-input font-mono text-center text-lg tracking-wider"
-                        oninput="this.value = this.value.replace(/[^0-9]/g, '');">
-                </div>
+                <input type="tel" id="verifyBookingPin" inputmode="numeric" placeholder="0812345678" maxlength="10"
+                    class="app-input font-mono text-center text-lg tracking-wider"
+                    oninput="this.value = this.value.replace(/[^0-9]/g, '');"
+                    onkeydown="if (event.key === 'Enter') { event.preventDefault(); checkBookingPin(); }">
 
-                <div class="flex gap-2.5">
-                    <button onclick="closeSecurityModal()"
-                        class="flex-1 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-medium text-sm transition-colors">
+                <div class="flex gap-2">
+                    <button onclick="closeSecurityModal()" type="button"
+                        class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-medium text-sm">
                         ยกเลิก
                     </button>
-                    <button onclick="checkBookingPin()"
-                        class="flex-1 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold text-sm shadow-sm transition-colors">
+                    <button onclick="checkBookingPin()" type="button"
+                        class="flex-1 py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl font-semibold text-sm">
                         ยืนยัน
                     </button>
                 </div>
@@ -842,121 +753,120 @@
     </div>
 
     <!-- 4. Size Detail Modal (Quick View) -->
-    <div id="sizeDetailModal" class="hidden fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4">
-        <div class="modern-card modal-content-animated p-6 w-full max-w-sm shadow-2xl">
-            <div class="flex justify-between items-center mb-4 border-b border-slate-100 pb-3">
-                <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
-                    <span>👕</span> รายละเอียดไซส์เสื้อ
-                </h3>
-                <button onclick="document.getElementById('sizeDetailModal').classList.add('hidden')"
-                    class="text-slate-400 hover:text-slate-600 text-2xl font-light">&times;</button>
+    <div id="sizeDetailModal" class="hidden fixed inset-0 modal-backdrop modal-sheet-wrap z-50 flex items-center justify-center p-4">
+        <div class="sheet-dialog p-5 sm:p-6 w-full max-w-sm max-h-[85vh] overflow-y-auto custom-scrollbar">
+            <div class="sheet-grabber"></div>
+            <div class="flex justify-between items-center mb-3 border-b border-slate-100 pb-2.5">
+                <h3 class="text-base font-bold text-slate-900">รายละเอียดรายการจอง</h3>
+                <button onclick="document.getElementById('sizeDetailModal').classList.add('hidden')" type="button"
+                    class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
             </div>
             <div id="sizeDetailContent" class="space-y-2 text-sm text-slate-700"></div>
         </div>
     </div>
 
     <!-- 5. Preview Modal (Before Submission) -->
-    <div id="previewModal" class="hidden fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4">
-        <div class="modern-card modal-content-animated max-w-2xl w-full max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl">
-            <div class="bg-gradient-to-r from-indigo-700 to-indigo-800 text-white px-6 py-4 rounded-t-2xl flex items-center justify-between">
-                <h3 class="text-lg font-bold flex items-center gap-2">
-                    <span>⚠️</span> ตรวจสอบข้อมูลก่อนยืนยันการจอง
-                </h3>
-                <button onclick="closePreview()" class="text-white/80 hover:text-white text-2xl">&times;</button>
-            </div>
-            <div class="p-6 space-y-4">
-                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-800 font-medium">
-                    📌 กรุณาตรวจสอบชื่อสหกรณ์ สีทีม และจำนวนไซส์เสื้อให้ถูกต้องก่อนทำการบันทึก
+    <div id="previewModal" class="hidden fixed inset-0 modal-backdrop modal-sheet-wrap z-50 flex items-center justify-center p-4">
+        <div class="sheet-dialog max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-5 pt-4 pb-3 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <div class="sheet-grabber"></div>
+                    <h3 class="text-base font-bold text-slate-900">ตรวจสอบข้อมูลก่อนยืนยัน</h3>
                 </div>
+                <button onclick="closePreview()" type="button" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+            </div>
+            <div class="p-5 space-y-4 overflow-y-auto custom-scrollbar">
                 <div id="previewContent" class="space-y-3 text-sm"></div>
-                <div class="bg-indigo-50/80 border border-indigo-100 rounded-xl p-4 flex items-center justify-between">
-                    <span class="text-sm font-semibold text-slate-600">ยอดรวมทั้งสิ้น</span>
-                    <span class="text-2xl font-extrabold text-indigo-700"><span id="previewTotal">0</span> <span class="text-sm font-bold">บาท</span></span>
+                <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3.5 flex items-center justify-between">
+                    <span class="text-sm font-semibold text-slate-700">ยอดรวมทั้งสิ้น</span>
+                    <span class="text-xl font-bold text-indigo-700 tabular-nums"><span id="previewTotal">0</span> <span class="text-xs font-medium">บาท</span></span>
                 </div>
             </div>
-            <div class="flex gap-3 px-6 pb-6 pt-2">
-                <button onclick="closePreview()"
-                    class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-3 px-4 rounded-xl font-semibold text-sm transition-colors">
-                    กลับไปแก้ไข
+            <div class="flex gap-2.5 px-5 pb-5 pt-2 border-t border-slate-100 bg-white">
+                <button onclick="closePreview()" type="button"
+                    class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 px-4 rounded-xl font-semibold text-sm">
+                    แก้ไข
                 </button>
-                <button onclick="confirmBooking()" id="confirmBtn"
-                    class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-3 px-4 rounded-xl font-bold text-sm shadow-md transition-all">
-                    ✅ ยืนยันข้อมูลถูกต้อง
+                <button onclick="confirmBooking()" id="confirmBtn" type="button"
+                    class="flex-1 bg-indigo-700 hover:bg-indigo-800 text-white py-2.5 px-4 rounded-xl font-semibold text-sm">
+                    ยืนยันการจอง
                 </button>
             </div>
         </div>
     </div>
 
     <!-- 6. Payment Detail & Slip Modal -->
-    <div id="paymentDetailModal" class="hidden fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4">
-        <div class="modern-card modal-content-animated max-w-2xl w-full max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl">
-            <div class="bg-gradient-to-r from-indigo-700 to-indigo-800 text-white px-6 py-4 rounded-t-2xl flex justify-between items-center">
-                <h3 class="text-lg font-bold flex items-center gap-2">
-                    <span>💰</span> รายละเอียดการชำระเงิน
-                </h3>
-                <button onclick="closePaymentModal()" class="text-white/80 hover:text-white text-2xl font-light">&times;</button>
+    <div id="paymentDetailModal" class="hidden fixed inset-0 modal-backdrop modal-sheet-wrap z-50 flex items-center justify-center p-4">
+        <div class="sheet-dialog max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-5 pt-4 pb-3 border-b border-slate-100 flex justify-between items-center">
+                <div>
+                    <div class="sheet-grabber"></div>
+                    <h3 class="text-base font-bold text-slate-900">รายละเอียดการชำระเงิน</h3>
+                </div>
+                <button onclick="closePaymentModal()" type="button" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
             </div>
 
-            <div class="p-6 space-y-6">
+            <div class="p-5 space-y-4 overflow-y-auto custom-scrollbar">
                 <!-- Payment Data -->
-                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-3">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
                     <div id="modalPaymentDetails" class="space-y-2 text-sm text-slate-700"></div>
-                    <div class="mt-4 pt-4 border-t border-slate-200 flex justify-between items-center">
-                        <span class="text-sm font-semibold text-slate-600">ยอดรวมทั้งหมด</span>
-                        <span class="text-2xl font-extrabold text-indigo-700"><span id="modalTotalPayment">0</span> <span class="text-sm font-bold">บาท</span></span>
+                    <div class="pt-3 border-t border-slate-200 flex justify-between items-center">
+                        <span class="text-xs font-semibold text-slate-500">ยอดรวมทั้งหมด</span>
+                        <span class="text-xl font-bold text-indigo-700 tabular-nums"><span id="modalTotalPayment">0</span> <span class="text-xs font-medium">บาท</span></span>
                     </div>
                 </div>
 
                 <!-- User Slip Upload Section -->
-                <div id="uploadSection" class="space-y-4">
-                    <div class="flex gap-2">
-                        <button id="editBookingBtn" onclick="startEditBooking()"
-                            class="hidden flex-1 bg-amber-500 hover:bg-amber-600 text-white py-2.5 px-4 rounded-xl font-semibold text-xs shadow-sm transition-colors">
-                            ✏️ แก้ไขรายการจอง
+                <div id="uploadSection" class="space-y-3">
+                    <div id="editCancelRow" class="flex gap-2">
+                        <button id="editBookingBtn" onclick="startEditBooking()" type="button"
+                            class="hidden flex-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 py-2 px-3 rounded-xl font-semibold text-xs">
+                            แก้ไขรายการจอง
                         </button>
-                        <button id="cancelBookingBtn" onclick="startCancelBooking()"
-                            class="hidden flex-1 bg-rose-500 hover:bg-rose-600 text-white py-2.5 px-4 rounded-xl font-semibold text-xs shadow-sm transition-colors">
-                            ❌ ยกเลิกการจอง
+                        <button id="cancelBookingBtn" onclick="startCancelBooking()" type="button"
+                            class="hidden flex-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 py-2 px-3 rounded-xl font-semibold text-xs">
+                            ยกเลิกการจอง
                         </button>
                     </div>
 
                     <!-- Bank Transfer Box -->
-                    <div class="bg-gradient-to-r from-blue-50 to-indigo-50/50 border border-blue-200 rounded-2xl p-4">
-                        <div class="flex items-center gap-3.5">
-                            <img src="https://krungthai.com/dist/resources/images/about-ktb/logo-krungthai.png"
-                                alt="Krungthai Bank" class="w-12 h-12 object-contain bg-white rounded-xl p-1 border border-slate-100">
-                            <div class="flex-1">
-                                <p class="text-xs font-semibold text-slate-500">ธนาคารกรุงไทย</p>
-                                <p class="text-lg font-bold text-blue-700 font-mono tracking-wider">218-0-73086-1</p>
-                                <p class="text-xs text-slate-600 font-medium">ชื่อบัญชี: วันสหกรณ์แห่งชาติจังหวัดระยอง</p>
+                    <div class="bg-sky-50/60 border border-sky-200 rounded-xl p-3.5 flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-sky-600 text-white font-bold text-xs flex items-center justify-center shrink-0">KTB</div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-[11px] text-slate-500">ธนาคารกรุงไทย</p>
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-base font-bold text-sky-800 font-mono tabular-nums">218-0-73086-1</p>
+                                <button onclick="copyBankAccount()" type="button" class="text-xs font-semibold text-sky-700 hover:underline">คัดลอก</button>
                             </div>
+                            <p class="text-xs text-slate-600 truncate">ชื่อบัญชี: วันสหกรณ์แห่งชาติจังหวัดระยอง</p>
                         </div>
                     </div>
 
-                    <div>
-                        <label class="block text-sm font-bold text-slate-700 mb-1">แนบหลักฐานการโอนเงิน (สลิป)</label>
-                        <p class="text-xs text-rose-500 mb-2.5">* หากแนบสลิปแล้วจะไม่สามารถแก้ไขหรือยกเลิกรายการได้ โปรดตรวจสอบก่อนส่ง</p>
-                        <input type="file" id="slipInput" accept="image/*"
-                            class="w-full text-xs text-slate-600 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 border border-slate-200 rounded-xl p-1 bg-white">
-                        <button id="uploadBtn" onclick="uploadSlip()"
-                            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3.5 px-6 rounded-xl font-bold text-sm shadow-md transition-all mt-3 flex items-center justify-center gap-2">
-                            <span>📤</span> อัปโหลดหลักฐานการโอน
+                    <div class="space-y-2">
+                        <label class="block text-xs font-semibold text-slate-700">แนบหลักฐานการโอนเงิน (สลิป)</label>
+                        <p class="text-[11px] text-rose-600">* หากแนบสลิปแล้วจะไม่สามารถแก้ไขหรือยกเลิกรายการได้</p>
+                        <input type="file" id="slipInput" accept="image/*" onchange="previewSelectedSlip(this, 'slipPreviewContainer')"
+                            class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 border border-slate-200 rounded-xl p-1.5 bg-white">
+                        <div id="slipPreviewContainer" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-2 text-center"></div>
+                        <button id="uploadBtn" onclick="uploadSlip()" type="button"
+                            class="w-full bg-indigo-700 hover:bg-indigo-800 text-white py-3 px-4 rounded-xl font-semibold text-sm transition-colors">
+                            อัปโหลดหลักฐานการโอน
                         </button>
                     </div>
                 </div>
 
                 <!-- Admin Slip & Verification Section -->
-                <div id="adminSlipSection" class="hidden space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                    <label class="block text-xs font-bold text-slate-700">หลักฐานการโอนเงินที่แนบมา (Admin View)</label>
+                <div id="adminSlipSection" class="hidden space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <label class="block text-xs font-semibold text-slate-700">หลักฐานการโอนเงิน (Admin)</label>
                     <div id="slipDisplay" class="text-xs text-slate-600"></div>
 
-                    <div class="mt-3 pt-3 border-t border-slate-200">
-                        <label class="block text-xs font-semibold text-slate-600 mb-2">อัปโหลดสลิปเพิ่มเติมโดย Admin</label>
+                    <div class="pt-3 border-t border-slate-200 space-y-2">
+                        <label class="block text-xs font-medium text-slate-600">อัปโหลดสลิปเพิ่มเติมโดย Admin</label>
                         <div class="flex items-center gap-2">
                             <input type="file" id="adminSlipInput" accept="image/*"
-                                class="block w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 border border-slate-200 rounded-lg p-1">
-                            <button onclick="uploadSlip('adminSlipInput', 'adminUploadBtn')" id="adminUploadBtn"
-                                class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-semibold shrink-0 transition-colors">
+                                class="block w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 border border-slate-200 rounded-lg p-1 bg-white">
+                            <button onclick="uploadSlip('adminSlipInput', 'adminUploadBtn')" id="adminUploadBtn" type="button"
+                                class="bg-indigo-700 hover:bg-indigo-800 text-white px-3.5 py-2 rounded-lg text-xs font-semibold shrink-0">
                                 อัปโหลด
                             </button>
                         </div>
@@ -964,21 +874,21 @@
                 </div>
 
                 <!-- Admin Status Update Section -->
-                <div id="adminStatusSection" class="hidden space-y-3">
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">ปรับปรุงสถานะการชำระ (Admin)</label>
+                <div id="adminStatusSection" class="hidden space-y-2.5">
+                    <label class="block text-xs font-semibold text-slate-700">ปรับปรุงสถานะการชำระ</label>
                     <div class="grid grid-cols-3 gap-2">
-                        <button onclick="updatePaymentStatus('รอชำระ')"
-                            class="payment-status-btn py-2.5 px-3 border border-slate-200 rounded-xl text-xs font-semibold hover:bg-slate-50 transition-all text-center"
-                            data-status="รอชำระ">⏳ รอชำระ</button>
-                        <button onclick="updatePaymentStatus('รอตรวจสอบ')"
-                            class="payment-status-btn py-2.5 px-3 border border-slate-200 rounded-xl text-xs font-semibold hover:bg-slate-50 transition-all text-center"
-                            data-status="รอตรวจสอบ">📤 รอตรวจสอบ</button>
-                        <button onclick="updatePaymentStatus('ชำระแล้ว')"
-                            class="payment-status-btn py-2.5 px-3 border border-slate-200 rounded-xl text-xs font-semibold hover:bg-slate-50 transition-all text-center"
-                            data-status="ชำระแล้ว">✅ ชำระแล้ว</button>
+                        <button onclick="updatePaymentStatus('รอชำระ')" type="button"
+                            class="payment-status-btn py-2 px-2 border border-slate-200 rounded-xl text-xs font-semibold text-center"
+                            data-status="รอชำระ">รอชำระ</button>
+                        <button onclick="updatePaymentStatus('รอตรวจสอบ')" type="button"
+                            class="payment-status-btn py-2 px-2 border border-slate-200 rounded-xl text-xs font-semibold text-center"
+                            data-status="รอตรวจสอบ">รอตรวจสอบ</button>
+                        <button onclick="updatePaymentStatus('ชำระแล้ว')" type="button"
+                            class="payment-status-btn py-2 px-2 border border-slate-200 rounded-xl text-xs font-semibold text-center"
+                            data-status="ชำระแล้ว">ชำระแล้ว</button>
                     </div>
-                    <button id="savePaymentBtn" onclick="savePaymentStatus()"
-                        class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 px-4 rounded-xl font-bold text-xs shadow-sm transition-colors">
+                    <button id="savePaymentBtn" onclick="savePaymentStatus()" type="button"
+                        class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 px-4 rounded-xl font-semibold text-xs transition-colors">
                         บันทึกสถานะ
                     </button>
                 </div>
@@ -986,130 +896,144 @@
         </div>
     </div>
 
-    <!-- 7. Loading Overlay -->
-    <div id="loadingOverlay" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center">
-        <div class="bg-white rounded-2xl p-8 flex flex-col items-center shadow-2xl border border-slate-100">
-            <div class="spinner spinner-dark mb-4"></div>
-            <p class="text-slate-700 font-medium text-sm">กำลังประมวลผลข้อมูล...</p>
-        </div>
-    </div>
-
-    <!-- 8. Admin Login Modal -->
-    <div id="adminLoginModal" class="hidden fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4">
-        <div class="modern-card modal-content-animated p-6 w-full max-w-xs shadow-2xl">
-            <div class="text-center mb-4">
-                <div class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl mx-auto flex items-center justify-center text-2xl mb-2">
-                    🛡️
-                </div>
-                <h3 class="text-lg font-bold text-slate-900">เข้าสู่ระบบ Admin</h3>
+    <!-- 7. Admin Login Modal -->
+    <div id="adminLoginModal" class="hidden fixed inset-0 modal-backdrop modal-sheet-wrap z-50 flex items-center justify-center p-4">
+        <div class="sheet-dialog p-5 sm:p-6 w-full max-w-xs">
+            <div class="sheet-grabber"></div>
+            <div class="mb-4">
+                <h3 class="text-base font-bold text-slate-900">เข้าสู่ระบบ Admin</h3>
                 <p class="text-xs text-slate-500">กรุณากรอกรหัสผ่านผู้ดูแลระบบ</p>
             </div>
             <input type="password" id="adminPin" placeholder="รหัสผ่าน (PIN)"
-                class="modern-input text-center text-lg mb-4 font-mono">
+                class="app-input text-center text-lg mb-4 font-mono"
+                onkeydown="if (event.key === 'Enter') { event.preventDefault(); checkAdminPin(); }">
             <div class="flex gap-2">
-                <button onclick="document.getElementById('adminLoginModal').classList.add('hidden')"
-                    class="flex-1 bg-slate-100 hover:bg-slate-200 py-2.5 rounded-xl text-xs font-medium text-slate-700 transition-colors">ยกเลิก</button>
-                <button onclick="checkAdminPin()"
-                    class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm transition-colors">เข้าสู่ระบบ</button>
+                <button onclick="document.getElementById('adminLoginModal').classList.add('hidden')" type="button"
+                    class="flex-1 bg-slate-100 hover:bg-slate-200 py-2.5 rounded-xl text-xs font-medium text-slate-700">ยกเลิก</button>
+                <button onclick="checkAdminPin()" type="button"
+                    class="flex-1 bg-indigo-700 hover:bg-indigo-800 text-white py-2.5 rounded-xl text-xs font-semibold">เข้าสู่ระบบ</button>
             </div>
         </div>
     </div>
 
-    <!-- 9. Image Gallery Modal -->
-    <div id="imageGalleryModal" class="hidden fixed inset-0 modal-backdrop z-[80] flex items-center justify-center p-4">
-        <div class="relative bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-            <div class="flex justify-between items-center p-4 border-b border-slate-100">
-                <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
-                    <span>📷</span> หลักฐานการโอนเงิน
-                </h3>
-                <button onclick="closeGallery()" class="text-slate-400 hover:text-slate-600 text-2xl font-light">&times;</button>
+    <!-- 8. Image Gallery Modal -->
+    <div id="imageGalleryModal" class="hidden fixed inset-0 modal-backdrop z-[70] flex items-center justify-center p-4">
+        <div class="relative bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="flex justify-between items-center px-4 py-3 border-b border-slate-100">
+                <h3 class="text-sm font-bold text-slate-800">หลักฐานการโอนเงิน</h3>
+                <button onclick="closeGallery()" type="button" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
             </div>
-            <div class="flex-1 overflow-hidden relative bg-slate-950 flex items-center justify-center p-4 min-h-[380px]">
-                <button onclick="prevImage()" id="prevBtn"
-                    class="absolute left-4 z-10 bg-white/20 text-white p-3 rounded-full hover:bg-white/40 transition hidden backdrop-blur-sm">❮</button>
-                <img id="galleryImage" referrerpolicy="no-referrer" src="" alt="Proof"
-                    class="max-w-full max-h-[65vh] object-contain rounded-lg shadow-md">
-                <button onclick="nextImage()" id="nextBtn"
-                    class="absolute right-4 z-10 bg-white/20 text-white p-3 rounded-full hover:bg-white/40 transition hidden backdrop-blur-sm">❯</button>
+            <div class="flex-1 overflow-hidden relative bg-slate-950 flex items-center justify-center p-4 min-h-[340px]">
+                <button onclick="prevImage()" id="prevBtn" type="button"
+                    class="absolute left-3 z-10 bg-white/20 text-white w-10 h-10 rounded-full hover:bg-white/35 transition hidden backdrop-blur-sm">❮</button>
+                <img id="galleryImage" referrerpolicy="no-referrer" src="" alt="หลักฐานการโอนเงิน"
+                    class="max-w-full max-h-[65vh] object-contain rounded-lg">
+                <button onclick="nextImage()" id="nextBtn" type="button"
+                    class="absolute right-3 z-10 bg-white/20 text-white w-10 h-10 rounded-full hover:bg-white/35 transition hidden backdrop-blur-sm">❯</button>
             </div>
-            <div class="p-3 border-t border-slate-100 text-center text-xs text-slate-500">
+            <div class="p-2.5 border-t border-slate-100 text-center text-xs text-slate-500 tabular-nums">
                 รูปที่ <span id="currentImageIndex">0</span> / <span id="totalImages">0</span>
             </div>
         </div>
     </div>
 
-    <!-- 10. Message Alert Modal -->
-    <div id="messageModal" class="hidden fixed inset-0 modal-backdrop z-[90] flex items-center justify-center p-4">
-        <div class="modern-card modal-content-animated p-6 w-full max-w-sm text-center shadow-2xl">
-            <div id="msgModalIcon" class="mx-auto flex items-center justify-center h-14 w-14 rounded-2xl bg-amber-100 mb-3 text-2xl">
-                ⚠️
+    <!-- 9. Message Alert Modal -->
+    <div id="messageModal" class="hidden fixed inset-0 modal-backdrop modal-sheet-wrap z-[80] flex items-center justify-center p-4">
+        <div class="sheet-dialog p-5 sm:p-6 w-full max-w-sm text-center">
+            <div class="sheet-grabber"></div>
+            <div id="msgModalIcon" class="mx-auto flex items-center justify-center h-12 w-12 rounded-2xl bg-amber-100 mb-3 text-xl">
+                ℹ️
             </div>
-            <h3 id="msgModalTitle" class="text-lg font-bold text-slate-900 mb-1">แจ้งเตือน</h3>
-            <p id="msgModalBody" class="text-xs md:text-sm text-slate-600 mb-5 leading-relaxed"></p>
-            <button onclick="document.getElementById('messageModal').classList.add('hidden')"
-                class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm transition-colors">
+            <h3 id="msgModalTitle" class="text-base font-bold text-slate-900 mb-1">แจ้งเตือน</h3>
+            <p id="msgModalBody" class="text-xs sm:text-sm text-slate-600 mb-5 leading-relaxed"></p>
+            <button onclick="document.getElementById('messageModal').classList.add('hidden')" type="button"
+                class="w-full py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white font-semibold text-xs rounded-xl">
                 ตกลง
             </button>
         </div>
     </div>
 
-    <!-- 11. Blocked Phone Modal -->
-    <div id="blockedPhoneModal" class="hidden fixed inset-0 modal-backdrop z-[70] flex items-center justify-center p-4">
-        <div class="modern-card modal-content-animated p-6 w-full max-w-md shadow-2xl">
-            <div class="flex items-center gap-3 mb-4">
-                <div class="w-12 h-12 bg-rose-50 border border-rose-200 rounded-2xl flex items-center justify-center text-2xl">
-                    🚫
-                </div>
-                <div>
-                    <h3 class="text-lg font-bold text-slate-900">ไม่สามารถลงทะเบียนได้</h3>
-                    <p class="text-xs text-slate-500">หมายเลขโทรศัพท์นี้ถูกระงับการสั่งจอง</p>
-                </div>
+    <!-- 10. Blocked Phone Modal -->
+    <div id="blockedPhoneModal" class="hidden fixed inset-0 modal-backdrop modal-sheet-wrap z-[60] flex items-center justify-center p-4">
+        <div class="sheet-dialog p-5 sm:p-6 w-full max-w-sm space-y-4">
+            <div class="sheet-grabber"></div>
+            <div>
+                <h3 class="text-base font-bold text-slate-900">ไม่สามารถลงทะเบียนได้</h3>
+                <p class="text-xs text-slate-500 mt-0.5">หมายเลขโทรศัพท์นี้ถูกระงับการสั่งจอง</p>
             </div>
-            <div class="bg-rose-50 border border-rose-200 rounded-xl p-4 mb-4 text-xs text-rose-800 leading-relaxed">
+            <div class="bg-rose-50 border border-rose-200 rounded-xl p-3.5 text-xs text-rose-800 leading-relaxed">
                 กรุณาติดต่อเจ้าหน้าที่ฝ่ายประสานงานเพื่อตรวจสอบข้อมูลโดยตรง
             </div>
-            <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 mb-4 text-xs space-y-1">
-                <p class="font-bold text-indigo-900">สำนักงานสหกรณ์จังหวัดระยอง</p>
-                <p class="text-indigo-700 font-semibold text-sm">โทร: 038-694106</p>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs space-y-0.5">
+                <p class="font-semibold text-slate-800">สำนักงานสหกรณ์จังหวัดระยอง</p>
+                <a href="tel:038694106" class="text-indigo-700 font-bold text-sm hover:underline">โทร: 038-694106</a>
             </div>
-            <button onclick="closeBlockedPhoneModal()"
-                class="w-full bg-slate-700 hover:bg-slate-800 text-white py-2.5 rounded-xl font-bold text-xs transition-colors">
+            <button onclick="closeBlockedPhoneModal()" type="button"
+                class="w-full bg-slate-800 hover:bg-slate-900 text-white py-2.5 rounded-xl font-semibold text-xs">
                 ปิดหน้าต่าง
             </button>
         </div>
     </div>
 
-    <!-- 12. Booking Closed Modal -->
-    <div id="bookingClosedModal" class="hidden fixed inset-0 modal-backdrop z-[70] flex items-center justify-center p-4">
-        <div class="modern-card modal-content-animated p-6 w-full max-w-md shadow-2xl">
-            <div class="flex items-center gap-3 mb-4">
-                <div class="w-12 h-12 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-center text-2xl">
-                    🚫
-                </div>
-                <div>
-                    <h3 class="text-lg font-bold text-slate-900">ปิดรับจองกิจกรรมแล้ว</h3>
-                    <p class="text-xs text-slate-500">ขณะนี้ระบบปิดรับการสั่งจองรอบนี้แล้ว</p>
-                </div>
+    <!-- 11. Booking Closed Modal -->
+    <div id="bookingClosedModal" class="hidden fixed inset-0 modal-backdrop modal-sheet-wrap z-[60] flex items-center justify-center p-4">
+        <div class="sheet-dialog p-5 sm:p-6 w-full max-w-sm space-y-4">
+            <div class="sheet-grabber"></div>
+            <div>
+                <h3 class="text-base font-bold text-slate-900">ปิดรับจองกิจกรรมแล้ว</h3>
+                <p class="text-xs text-slate-500 mt-0.5">ขณะนี้ระบบปิดรับการสั่งจองรอบนี้แล้ว</p>
             </div>
-            <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4 text-xs text-amber-800 leading-relaxed">
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-800 leading-relaxed">
                 หากท่านต้องการจองเพิ่มเติม กรุณาติดต่อสำนักงานสหกรณ์จังหวัดระยองโดยตรง
             </div>
-            <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 mb-4 text-xs space-y-1">
-                <p class="font-bold text-indigo-900">สำนักงานสหกรณ์จังหวัดระยอง</p>
-                <p class="text-indigo-700 font-semibold text-sm">โทร: 038-694106</p>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs space-y-0.5">
+                <p class="font-semibold text-slate-800">สำนักงานสหกรณ์จังหวัดระยอง</p>
+                <a href="tel:038694106" class="text-indigo-700 font-bold text-sm hover:underline">โทร: 038-694106</a>
             </div>
-            <button onclick="closeBookingClosedModal()"
-                class="w-full bg-slate-700 hover:bg-slate-800 text-white py-2.5 rounded-xl font-bold text-xs transition-colors">
+            <button onclick="closeBookingClosedModal()" type="button"
+                class="w-full bg-slate-800 hover:bg-slate-900 text-white py-2.5 rounded-xl font-semibold text-xs">
                 ปิดหน้าต่าง
             </button>
+        </div>
+    </div>
+
+    <!-- 12. iOS Safari Install Guide Modal -->
+    <div id="iosInstallModal" class="hidden fixed inset-0 modal-backdrop modal-sheet-wrap z-[60] flex items-center justify-center p-4">
+        <div class="sheet-dialog p-5 sm:p-6 w-full max-w-sm space-y-4">
+            <div class="sheet-grabber"></div>
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">ติดตั้งแอปบน iPhone / iPad</h3>
+                <button onclick="PWA.closeIosModal()" type="button" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+            </div>
+            <ol class="space-y-3 text-xs sm:text-sm text-slate-700">
+                <li class="flex items-start gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <span class="step-num">1</span>
+                    <span>แตะปุ่ม <strong>แชร์ (Share)</strong> ที่แถบด้านล่างของ Safari</span>
+                </li>
+                <li class="flex items-start gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <span class="step-num">2</span>
+                    <span>เลื่อนลงแล้วเลือก <strong>เพิ่มไปยังหน้าจอโฮม (Add to Home Screen)</strong></span>
+                </li>
+            </ol>
+            <button onclick="PWA.closeIosModal()" type="button" class="w-full bg-indigo-700 hover:bg-indigo-800 text-white py-2.5 rounded-xl font-semibold text-xs">
+                เข้าใจแล้ว
+            </button>
+        </div>
+    </div>
+
+    <!-- 13. Loading Overlay (Highest modal layer) -->
+    <div id="loadingOverlay" class="hidden fixed inset-0 bg-slate-900/45 backdrop-blur-xs z-[90] flex items-center justify-center">
+        <div class="bg-white rounded-2xl px-7 py-6 flex flex-col items-center shadow-xl border border-slate-100">
+            <div class="spinner spinner-dark mb-3"></div>
+            <p class="text-slate-700 font-medium text-xs sm:text-sm">กำลังประมวลผล...</p>
         </div>
     </div>
 
     <!-- Scripts -->
-    <script src="js/config.js?v=20260907_1125"></script>
-    <script src="js/api-client.js?v=20260907_1125"></script>
-    <script src="js/app.js?v=20260907_1125"></script>
-
+    <script src="./js/config.js?v=20261215"></script>
+    <script src="./js/api-client.js?v=20261215"></script>
+    <script src="./js/pwa.js?v=20261215"></script>
+    <script src="./js/app.js?v=20261215"></script>
 </body>
 
 </html>

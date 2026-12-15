@@ -1,0 +1,65 @@
+{
+  "id": "./",
+  "name": "ระบบจองเสื้อ วันสหกรณ์แห่งชาติ",
+  "short_name": "CPD Day",
+  "description": "ระบบรวบรวมข้อมูลการจองเสื้อ พานพุ่ม และโต๊ะจีน งานวันสหกรณ์แห่งชาติ จังหวัดระยอง",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#F8FAFC",
+  "theme_color": "#4338CA",
+  "lang": "th",
+  "dir": "ltr",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "จองกิจกรรม",
+      "short_name": "จองกิจกรรม",
+      "description": "ลงทะเบียนจองเสื้อ พานพุ่ม และโต๊ะจีน",
+      "url": "./#booking",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "แจ้งชำระเงิน",
+      "short_name": "แจ้งชำระ",
+      "description": "อัปโหลดหลักฐานการโอนเงิน",
+      "url": "./#payment",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "ตรวจสอบสถานะ",
+      "short_name": "สถานะ",
+      "description": "ติดตามสถานะการชำระเงินของสหกรณ์",
+      "url": "./#status",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}
