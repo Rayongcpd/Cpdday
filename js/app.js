@@ -6,6 +6,7 @@
 // ===== Global State =====
 let allBookings = [];
 let selectedColor = '';
+let selectedFlowerReceipt = '';
 let currentPaymentCoop = null;
 let pendingPaymentStatus = null;
 let isAdmin = false;
@@ -31,6 +32,7 @@ let paymentCurrentPage = 1;
 let statusSearchQuery = '';
 let statusFilterValue = 'all';
 let summarySearchQuery = '';
+let summaryReceiptFilter = 'all';
 let paymentSearchQuery = '';
 
 let verifiedPhoneNumber = '';
@@ -509,7 +511,7 @@ function renderDynamicForm() {
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                     <label for="coopName" class="block text-xs font-medium text-slate-600 mb-1">ชื่อสหกรณ์ / สังกัด <span class="text-rose-500">*</span></label>
-                    <input type="text" id="coopName" placeholder="เช่น สหกรณ์การเกษตรเมืองระยอง จำกัด" class="app-input">
+                    <input type="text" id="coopName" placeholder="เช่น สหกรณ์การเกษตรเมืองระยอง จำกัด" class="app-input" oninput="syncFlowerReceiptCoopName()">
                 </div>
                 <div>
                     <label for="bookingPin" class="block text-xs font-medium text-slate-600 mb-1">เบอร์โทรศัพท์ติดต่อ (ใช้เป็น PIN) <span class="text-rose-500">*</span></label>
@@ -596,6 +598,28 @@ function renderDynamicForm() {
                     </div>
                     <p class="text-[11px] text-slate-400">ระบุจำนวน (${escapeHtml(unit)}) หากไม่สั่งเว้นว่างไว้</p>
                 </div>`;
+
+            if (isFlowerActivity(act)) {
+                html += `
+                <div id="flowerReceiptBox" class="hidden mt-4 pt-4 border-t border-slate-100 rounded-xl transition-all">
+                    <div class="mb-2.5">
+                        <p class="text-sm font-bold text-slate-900">ใบเสร็จค่าพานพุ่ม (ออกโดยร้านดอกไม้) <span class="text-rose-500">*</span></p>
+                        <p class="text-xs text-slate-500 mt-0.5">สำหรับแนบเบิกจ่าย/ตรวจกิจการ — กรุณาเลือก 1 ข้อ</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button type="button" data-flower-receipt="รับใบเสร็จ" onclick="selectFlowerReceipt('รับใบเสร็จ')" class="receipt-choice-btn">
+                            <span>รับใบเสร็จ</span>
+                        </button>
+                        <button type="button" data-flower-receipt="ไม่รับใบเสร็จ" onclick="selectFlowerReceipt('ไม่รับใบเสร็จ')" class="receipt-choice-btn">
+                            <span>ไม่รับใบเสร็จ</span>
+                        </button>
+                    </div>
+                    <div id="flowerReceiptCoopPreview" class="hidden mt-2.5 bg-indigo-50/70 border border-indigo-100 rounded-lg px-3 py-2 text-xs text-indigo-900">
+                        ออกใบเสร็จในนาม: <strong id="flowerReceiptCoopName">ชื่อสหกรณ์ที่ระบุในข้อ 1</strong>
+                    </div>
+                    <p id="flowerReceiptError" class="hidden mt-2 text-xs text-rose-600 font-medium">กรุณาเลือกว่าต้องการรับใบเสร็จค่าพานพุ่มหรือไม่</p>
+                </div>`;
+            }
         }
         html += `</div>`;
     });
@@ -619,7 +643,96 @@ function renderDynamicForm() {
     `;
 
     container.innerHTML = html;
+    updateFlowerReceiptSectionVisibility();
     updateLiveBookingSummary();
+}
+
+// ===== Flower Tray Receipt Helpers =====
+function isFlowerActivity(act) {
+    if (!act) return false;
+    const id = String(act.id || '').trim().toUpperCase();
+    const name = String(act.name || '');
+    return id === 'FLOWER' || name.includes('พาน');
+}
+
+function getBookingFlowerCount(booking) {
+    if (!booking || !Array.isArray(booking.items)) return 0;
+    return booking.items.reduce((sum, it) => {
+        if (String(it.activity_id || '').trim().toUpperCase() === 'FLOWER') {
+            return sum + (Number(it.quantity) || 0);
+        }
+        return sum;
+    }, 0);
+}
+
+function getBookingFlowerAmount(booking) {
+    if (!booking || !Array.isArray(booking.items)) return 0;
+    return booking.items.reduce((sum, it) => {
+        if (String(it.activity_id || '').trim().toUpperCase() === 'FLOWER') {
+            return sum + ((Number(it.quantity) || 0) * (Number(it.price) || 0));
+        }
+        return sum;
+    }, 0);
+}
+
+function getCurrentFlowerQty() {
+    let total = 0;
+    document.querySelectorAll('.activity-section').forEach(section => {
+        const actId = section.dataset.activityId;
+        const activity = (window.availableActivities || []).find(a => a.id === actId);
+        if (!isFlowerActivity(activity)) return;
+        section.querySelectorAll('.activity-input').forEach(input => {
+            total += Math.max(0, parseInt(input.value, 10) || 0);
+        });
+    });
+    return total;
+}
+
+function syncFlowerReceiptCoopName() {
+    const nameEl = document.getElementById('flowerReceiptCoopName');
+    if (!nameEl) return;
+    const coopName = (document.getElementById('coopName')?.value || '').trim();
+    nameEl.textContent = coopName || 'ชื่อสหกรณ์ที่ระบุในข้อ 1';
+}
+
+function selectFlowerReceipt(choice) {
+    selectedFlowerReceipt = choice;
+    document.querySelectorAll('.receipt-choice-btn[data-flower-receipt]').forEach(btn => {
+        btn.classList.remove('selected-yes', 'selected-no');
+        if (btn.dataset.flowerReceipt === choice) {
+            btn.classList.add(choice === 'รับใบเสร็จ' ? 'selected-yes' : 'selected-no');
+        }
+    });
+
+    const box = document.getElementById('flowerReceiptBox');
+    box?.classList.remove('receipt-box-error');
+    document.getElementById('flowerReceiptError')?.classList.add('hidden');
+
+    const previewEl = document.getElementById('flowerReceiptCoopPreview');
+    if (previewEl) {
+        previewEl.classList.toggle('hidden', choice !== 'รับใบเสร็จ');
+    }
+    syncFlowerReceiptCoopName();
+}
+
+function updateFlowerReceiptSectionVisibility() {
+    const box = document.getElementById('flowerReceiptBox');
+    if (!box) return;
+
+    const flowerQty = getCurrentFlowerQty();
+    if (flowerQty > 0) {
+        box.classList.remove('hidden');
+        syncFlowerReceiptCoopName();
+    } else {
+        box.classList.add('hidden');
+        box.classList.remove('receipt-box-error');
+        selectedFlowerReceipt = '';
+        document.querySelectorAll('.receipt-choice-btn[data-flower-receipt]').forEach(btn => {
+            btn.classList.remove('selected-yes', 'selected-no');
+        });
+        document.getElementById('flowerReceiptCoopPreview')?.classList.add('hidden');
+        document.getElementById('flowerReceiptError')?.classList.add('hidden');
+    }
 }
 
 function stepActivityQty(btn, delta) {
@@ -669,6 +782,8 @@ function updateLiveBookingSummary() {
     const totalEl = document.getElementById('liveBookingTotal');
     if (countEl) countEl.textContent = totalCount.toLocaleString();
     if (totalEl) totalEl.textContent = totalAmount.toLocaleString();
+
+    updateFlowerReceiptSectionVisibility();
 }
 
 function validatePhoneInput(input) {
@@ -804,6 +919,30 @@ async function previewBooking() {
         return;
     }
 
+    const hasFlower = items.some(it => String(it.activity_id || '').trim().toUpperCase() === 'FLOWER' && it.quantity > 0);
+    if (hasFlower && !['รับใบเสร็จ', 'ไม่รับใบเสร็จ'].includes(selectedFlowerReceipt)) {
+        showToast('กรุณาเลือกว่าต้องการรับใบเสร็จค่าพานพุ่มหรือไม่', 'error');
+        const receiptBox = document.getElementById('flowerReceiptBox');
+        receiptBox?.classList.remove('hidden');
+        receiptBox?.classList.add('receipt-box-error');
+        document.getElementById('flowerReceiptError')?.classList.remove('hidden');
+        receiptBox?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+    }
+
+    const flowerReceiptChoice = hasFlower ? selectedFlowerReceipt : '-';
+
+    const flowerReceiptPreviewHTML = hasFlower ? `
+        <div class="pt-2.5 border-t border-slate-200 flex items-start justify-between gap-3 text-xs">
+            <span class="font-semibold text-slate-700">ใบเสร็จค่าพานพุ่ม (ร้านดอกไม้)</span>
+            <div class="text-right">
+                ${flowerReceiptChoice === 'รับใบเสร็จ'
+                    ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">รับใบเสร็จ</span>
+                       <p class="text-[11px] text-slate-500 mt-0.5">ออกในนาม: ${escapeHtml(coopName)}</p>`
+                    : `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-semibold">ไม่รับใบเสร็จ</span>`}
+            </div>
+        </div>` : '';
+
     const previewHTML = `
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
             <div class="space-y-1">
@@ -822,11 +961,13 @@ async function previewBooking() {
                     <span class="tabular-nums">+ ${sponsorAmount.toLocaleString()} บาท</span>
                 </div>` : ''}
             </div>
+            ${flowerReceiptPreviewHTML}
         </div>
     `;
 
     window.currentPreviewItems = items;
     window.currentPreviewTotal = totalCost;
+    window.currentPreviewFlowerReceipt = flowerReceiptChoice;
 
     document.getElementById('previewContent').innerHTML = previewHTML;
     document.getElementById('previewTotal').textContent = totalCost.toLocaleString();
@@ -927,6 +1068,7 @@ async function confirmBooking() {
         sponsor_amount: sponsorAmount,
         total_amount: totalAmount,
         payment_status: 'รอชำระ',
+        flower_receipt: window.currentPreviewFlowerReceipt || '-',
         items: items
     };
 
@@ -958,6 +1100,8 @@ async function confirmBooking() {
                 proof_url: '',
                 pin: bookingPin,
                 distribution_status: 'ยังไม่แจก',
+                flower_receipt: result.flower_receipt || bookingData.flower_receipt || '-',
+                flower_receipt_status: result.flower_receipt_status || (bookingData.flower_receipt === 'รับใบเสร็จ' ? 'รอส่งมอบ' : '-'),
                 items: items
             };
 
@@ -1008,7 +1152,9 @@ function resetForm() {
 
     editingBookingId = null;
     selectedColor = '';
+    selectedFlowerReceipt = '';
     verifiedPhoneNumber = '';
+    window.currentPreviewFlowerReceipt = '-';
 
     document.getElementById('editModeBanner')?.classList.add('hidden');
     document.querySelectorAll('.color-card-btn').forEach(btn => btn.classList.remove('selected'));
@@ -1016,6 +1162,7 @@ function resetForm() {
     const phoneHelper = document.getElementById('phoneHelperText');
     if (phoneHelper) phoneHelper.textContent = 'ใช้ยืนยันตัวตนเมื่อดูรายละเอียด แก้ไข หรือยกเลิก';
 
+    updateFlowerReceiptSectionVisibility();
     updateLiveBookingSummary();
 }
 
@@ -1088,6 +1235,17 @@ function proceedToEdit(bookingObj) {
 
     const sponsorEl = document.getElementById('sponsorAmount');
     if (sponsorEl) sponsorEl.value = target.sponsor_amount || '';
+
+    updateFlowerReceiptSectionVisibility();
+    if (target.flower_receipt === 'รับใบเสร็จ' || target.flower_receipt === 'ไม่รับใบเสร็จ') {
+        selectFlowerReceipt(target.flower_receipt);
+    } else {
+        selectedFlowerReceipt = '';
+        document.querySelectorAll('.receipt-choice-btn[data-flower-receipt]').forEach(btn => {
+            btn.classList.remove('selected-yes', 'selected-no');
+        });
+        document.getElementById('flowerReceiptCoopPreview')?.classList.add('hidden');
+    }
 
     updateLiveBookingSummary();
     switchTab('booking');
@@ -1334,6 +1492,9 @@ function renderPaymentInfo() {
     }
 
     const sponsorAmount = Number(currentPaymentCoop.sponsor_amount) || 0;
+    const flowerCount = getBookingFlowerCount(currentPaymentCoop);
+    const flowerReceiptVal = currentPaymentCoop.flower_receipt || '-';
+    const showFlowerReceiptRow = flowerCount > 0 || flowerReceiptVal === 'รับใบเสร็จ' || flowerReceiptVal === 'ไม่รับใบเสร็จ';
     const statusClass = currentPaymentCoop.payment_status === 'ชำระแล้ว'
         ? 'status-paid'
         : currentPaymentCoop.payment_status === 'รอตรวจสอบ'
@@ -1359,6 +1520,20 @@ function renderPaymentInfo() {
                 <div class="flex justify-between items-center pt-2 border-t border-slate-100 text-xs">
                     <span class="font-semibold text-emerald-700">เงินสนับสนุนกิจกรรม</span>
                     <span class="font-bold text-emerald-700 tabular-nums">+ ${sponsorAmount.toLocaleString()}</span>
+                </div>` : ''}
+                ${showFlowerReceiptRow ? `
+                <div class="flex justify-between items-center gap-2 pt-2 border-t border-slate-100 text-xs">
+                    <span class="font-medium text-slate-600">ใบเสร็จค่าพานพุ่ม (ร้านดอกไม้)</span>
+                    <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                        ${flowerReceiptVal === 'รับใบเสร็จ'
+                            ? `<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">รับใบเสร็จ</span>`
+                            : flowerReceiptVal === 'ไม่รับใบเสร็จ'
+                                ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-semibold">ไม่รับใบเสร็จ</span>`
+                                : `<span class="text-slate-400 font-medium">ยังไม่ระบุ</span>`}
+                        ${flowerReceiptVal === 'รับใบเสร็จ' && currentPaymentCoop.flower_receipt_status === 'มอบแล้ว'
+                            ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">มอบแล้ว</span>`
+                            : ''}
+                    </div>
                 </div>` : ''}
             </div>
         </div>
@@ -1755,6 +1930,12 @@ function searchSummaryTable(query) {
     updateSummaryTab();
 }
 
+function setSummaryReceiptFilter(val) {
+    summaryReceiptFilter = val || 'all';
+    summaryCurrentPage = 1;
+    updateSummaryTab();
+}
+
 function changeSummaryPage(direction) {
     summaryCurrentPage += direction;
     updateSummaryTab();
@@ -1870,8 +2051,9 @@ function updateSummaryTab() {
 
     updateSummaryCards();
     updateShirtSummary();
+    updateFlowerReceiptSummary();
 
-    ['bookingIdHeader', 'distributionHeader', 'pdfExportHeader'].forEach(elId => {
+    ['bookingIdHeader', 'distributionHeader', 'pdfExportHeader', 'flowerReceiptHeader'].forEach(elId => {
         document.getElementById(elId)?.classList.toggle('hidden', !isAdmin);
     });
 
@@ -1882,6 +2064,16 @@ function updateSummaryTab() {
     if (mobileList) mobileList.innerHTML = '';
 
     let filtered = dateFiltered;
+    if (summaryReceiptFilter === 'requested') {
+        filtered = filtered.filter(b => b.flower_receipt === 'รับใบเสร็จ');
+    } else if (summaryReceiptFilter === 'pending_delivery') {
+        filtered = filtered.filter(b => b.flower_receipt === 'รับใบเสร็จ' && b.flower_receipt_status !== 'มอบแล้ว');
+    } else if (summaryReceiptFilter === 'delivered') {
+        filtered = filtered.filter(b => b.flower_receipt === 'รับใบเสร็จ' && b.flower_receipt_status === 'มอบแล้ว');
+    } else if (summaryReceiptFilter === 'declined') {
+        filtered = filtered.filter(b => b.flower_receipt === 'ไม่รับใบเสร็จ');
+    }
+
     if (summarySearchQuery) {
         filtered = filtered.filter(b => matchSearchQuery(b, summarySearchQuery));
     }
@@ -1910,7 +2102,7 @@ function updateSummaryTab() {
 
     if (paginated.length === 0) {
         if (tbody) {
-            tbody.innerHTML = `<tr><td colspan="12" class="text-center py-8 text-slate-400">ไม่พบข้อมูลที่ตรงตามเงื่อนไข</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="13" class="text-center py-8 text-slate-400">ไม่พบข้อมูลที่ตรงตามเงื่อนไข</td></tr>`;
         }
         if (mobileList) {
             mobileList.innerHTML = `<div class="text-center py-8 text-slate-400 text-xs border border-slate-200 rounded-xl bg-white">ไม่พบข้อมูลที่ตรงตามเงื่อนไข</div>`;
@@ -1934,6 +2126,26 @@ function updateSummaryTab() {
         else if (booking.payment_status === 'รอตรวจสอบ') statusClass = 'status-reviewing';
 
         const isDist = booking.distribution_status === 'แจกแล้ว';
+        const reqFlowerReceipt = booking.flower_receipt === 'รับใบเสร็จ';
+        const declinedFlowerReceipt = booking.flower_receipt === 'ไม่รับใบเสร็จ';
+        const isReceiptDelivered = booking.flower_receipt_status === 'มอบแล้ว';
+
+        const flowerCellBadge = flowerTotal > 0
+            ? (reqFlowerReceipt
+                ? `<div class="mt-0.5"><span class="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 whitespace-nowrap">ขอใบเสร็จ</span></div>`
+                : declinedFlowerReceipt
+                    ? `<div class="mt-0.5"><span class="text-[10px] text-slate-400 whitespace-nowrap">ไม่รับ</span></div>`
+                    : '')
+            : '';
+
+        const flowerReceiptAdminCell = reqFlowerReceipt
+            ? `<label class="inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                    <input type="checkbox" ${isReceiptDelivered ? 'checked' : ''} onchange="toggleFlowerReceiptStatus('${escapeAttr(bId)}', this.checked)" class="w-4 h-4 text-emerald-600 rounded border-slate-300">
+                    <span class="text-[11px] font-semibold ${isReceiptDelivered ? 'text-emerald-700' : 'text-amber-700'}">${isReceiptDelivered ? 'มอบแล้ว' : 'รอส่งมอบ'}</span>
+                </label>`
+            : declinedFlowerReceipt
+                ? `<span class="text-[11px] text-slate-400">ไม่รับ</span>`
+                : `<span class="text-[11px] text-slate-300">-</span>`;
 
         if (tbody) {
             const row = document.createElement('tr');
@@ -1942,7 +2154,7 @@ function updateSummaryTab() {
                 <td class="p-3 font-medium text-slate-900 table-sticky-col">${escapeHtml(booking.coop_name)}</td>
                 <td class="p-3 text-center whitespace-nowrap">${getColorBadgeHtml(booking.coop_color)}</td>
                 <td class="p-3 text-center font-semibold text-indigo-700 tabular-nums">${shirtTotal}</td>
-                <td class="p-3 text-center tabular-nums">${flowerTotal}</td>
+                <td class="p-3 text-center tabular-nums"><div>${flowerTotal}</div>${flowerCellBadge}</td>
                 <td class="p-3 text-center tabular-nums">${tableTotal}</td>
                 <td class="p-3 text-center tabular-nums ${booking.sponsor_amount > 0 ? 'text-emerald-700 font-semibold' : 'text-slate-300'}">${booking.sponsor_amount ? Number(booking.sponsor_amount).toLocaleString() : '-'}</td>
                 <td class="p-3 text-center font-bold text-slate-900 tabular-nums">${Number(booking.total_amount || 0).toLocaleString()}</td>
@@ -1958,7 +2170,10 @@ function updateSummaryTab() {
                     <button type="button" onclick="generateCoopPDF('${escapeAttr(bId)}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-semibold transition-colors">PDF</button>
                 </td>
                 <td class="p-3 text-center ${isAdmin ? '' : 'hidden'}">
-                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                    ${flowerReceiptAdminCell}
+                </td>
+                <td class="p-3 text-center ${isAdmin ? '' : 'hidden'}">
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
                         <input type="checkbox" ${isDist ? 'checked' : ''} onchange="toggleDistributionStatus('${escapeAttr(bId)}', this.checked)" class="w-4 h-4 text-emerald-600 rounded border-slate-300">
                         <span class="text-[11px] font-semibold ${isDist ? 'text-emerald-700' : 'text-slate-500'}">${isDist ? 'แจกแล้ว' : 'รอรับ'}</span>
                     </label>
@@ -1985,7 +2200,11 @@ function updateSummaryTab() {
 
                 <div class="grid grid-cols-4 gap-1.5 bg-slate-50 rounded-lg p-2 text-center text-[11px] tabular-nums">
                     <div><p class="text-slate-400">เสื้อ</p><p class="font-bold text-indigo-700">${shirtTotal}</p></div>
-                    <div><p class="text-slate-400">พาน</p><p class="font-bold text-slate-800">${flowerTotal}</p></div>
+                    <div>
+                        <p class="text-slate-400">พาน</p>
+                        <p class="font-bold text-slate-800">${flowerTotal}</p>
+                        ${flowerTotal > 0 && reqFlowerReceipt ? `<p class="text-[9px] font-semibold text-indigo-600 leading-tight">ขอใบเสร็จ</p>` : ''}
+                    </div>
                     <div><p class="text-slate-400">โต๊ะ</p><p class="font-bold text-slate-800">${tableTotal}</p></div>
                     <div><p class="text-slate-400">รวม (฿)</p><p class="font-bold text-slate-900">${Number(booking.total_amount || 0).toLocaleString()}</p></div>
                 </div>
@@ -1997,10 +2216,17 @@ function updateSummaryTab() {
                         ${isAdmin ? `<button type="button" onclick="generateCoopPDF('${escapeAttr(bId)}')" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold">PDF</button>` : ''}
                     </div>
                     ${isAdmin ? `
-                    <label class="inline-flex items-center gap-1.5 cursor-pointer py-1">
-                        <input type="checkbox" ${isDist ? 'checked' : ''} onchange="toggleDistributionStatus('${escapeAttr(bId)}', this.checked)" class="w-4 h-4 text-emerald-600 rounded border-slate-300">
-                        <span class="text-xs font-semibold ${isDist ? 'text-emerald-700' : 'text-slate-500'}">${isDist ? 'แจกแล้ว' : 'รอรับ'}</span>
-                    </label>` : ''}
+                    <div class="flex flex-wrap items-center gap-3">
+                        ${reqFlowerReceipt ? `
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer py-1">
+                            <input type="checkbox" ${isReceiptDelivered ? 'checked' : ''} onchange="toggleFlowerReceiptStatus('${escapeAttr(bId)}', this.checked)" class="w-4 h-4 text-emerald-600 rounded border-slate-300">
+                            <span class="text-xs font-semibold ${isReceiptDelivered ? 'text-emerald-700' : 'text-amber-700'}">${isReceiptDelivered ? 'มอบใบเสร็จแล้ว' : 'รอมอบใบเสร็จ'}</span>
+                        </label>` : ''}
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer py-1">
+                            <input type="checkbox" ${isDist ? 'checked' : ''} onchange="toggleDistributionStatus('${escapeAttr(bId)}', this.checked)" class="w-4 h-4 text-emerald-600 rounded border-slate-300">
+                            <span class="text-xs font-semibold ${isDist ? 'text-emerald-700' : 'text-slate-500'}">${isDist ? 'แจกแล้ว' : 'รอรับ'}</span>
+                        </label>
+                    </div>` : ''}
                 </div>
             `;
 
@@ -2116,6 +2342,10 @@ function showSizeDetail(id) {
         });
     }
 
+    const flowerCount = getBookingFlowerCount(booking);
+    const flowerReceiptVal = booking.flower_receipt || '-';
+    const showFlowerReceiptRow = flowerCount > 0 || flowerReceiptVal === 'รับใบเสร็จ' || flowerReceiptVal === 'ไม่รับใบเสร็จ';
+
     const titleEl = document.getElementById('sizeDetailTitle');
     if (titleEl) titleEl.textContent = 'รายละเอียดรายการจอง';
     document.getElementById('sizeDetailContent').innerHTML = `
@@ -2127,6 +2357,20 @@ function showSizeDetail(id) {
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 ${itemsHTML || '<p class="text-center py-4 text-slate-400 text-xs">ไม่มีข้อมูลรายการ</p>'}
             </div>
+            ${showFlowerReceiptRow ? `
+            <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-xs">
+                <span class="font-medium text-slate-600">ใบเสร็จค่าพานพุ่ม (ร้านดอกไม้)</span>
+                <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                    ${flowerReceiptVal === 'รับใบเสร็จ'
+                        ? `<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">รับใบเสร็จ</span>`
+                        : flowerReceiptVal === 'ไม่รับใบเสร็จ'
+                            ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-semibold">ไม่รับใบเสร็จ</span>`
+                            : `<span class="text-slate-400 font-medium">ยังไม่ระบุ</span>`}
+                    ${flowerReceiptVal === 'รับใบเสร็จ' && booking.flower_receipt_status === 'มอบแล้ว'
+                        ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">มอบแล้ว</span>`
+                        : ''}
+                </div>
+            </div>` : ''}
             <div class="pt-3 border-t border-slate-100 flex justify-between items-center">
                 <span class="text-xs font-semibold text-slate-500">รวมเสื้อทั้งหมด</span>
                 <span class="text-lg font-bold text-indigo-700 tabular-nums">${shirtTotal} ตัว</span>
@@ -2134,6 +2378,213 @@ function showSizeDetail(id) {
         </div>`;
 
     document.getElementById('sizeDetailModal')?.classList.remove('hidden');
+}
+
+async function toggleFlowerReceiptStatus(id, isChecked) {
+    if (!isAdmin) {
+        showToast('คุณไม่มีสิทธิ์เปลี่ยนแปลงสถานะใบเสร็จ', 'error');
+        return;
+    }
+    const targetId = cleanId(id);
+    const newStatus = isChecked ? 'มอบแล้ว' : 'รอส่งมอบ';
+    showLoading(true);
+    try {
+        const result = await ApiClient.updateFlowerReceiptStatus(targetId, newStatus);
+        showLoading(false);
+        if (result && result.isOk) {
+            showToast(`อัปเดตสถานะใบเสร็จเป็น "${newStatus}" สำเร็จ`, 'success');
+            const booking = allBookings.find(b => cleanId(b.id) === targetId);
+            if (booking) booking.flower_receipt_status = newStatus;
+            updateSummaryTab();
+        } else {
+            showToast('เกิดข้อผิดพลาด: ' + ((result && result.error) || 'อัปเดตไม่สำเร็จ'), 'error');
+            updateSummaryTab();
+        }
+    } catch (error) {
+        showLoading(false);
+        showToast('เกิดข้อผิดพลาด: ' + error.message, 'error');
+        updateSummaryTab();
+    }
+}
+
+function getFlowerReceiptFilteredBookings() {
+    const filterValue = document.getElementById('flowerReceiptSummaryFilter')?.value || 'all';
+    let filtered = getDateFilteredBookings();
+    if (filterValue === 'paid') filtered = filtered.filter(b => b.payment_status === 'ชำระแล้ว');
+    else if (filterValue === 'pending') filtered = filtered.filter(b => b.payment_status !== 'ชำระแล้ว');
+    return filtered.filter(b => getBookingFlowerCount(b) > 0);
+}
+
+function updateFlowerReceiptSummary() {
+    const flowerBookings = getFlowerReceiptFilteredBookings();
+    const requested = flowerBookings.filter(b => b.flower_receipt === 'รับใบเสร็จ');
+    const declined = flowerBookings.filter(b => b.flower_receipt === 'ไม่รับใบเสร็จ');
+
+    const reqCoops = requested.length;
+    const reqQty = requested.reduce((sum, b) => sum + getBookingFlowerCount(b), 0);
+    const reqAmount = requested.reduce((sum, b) => sum + getBookingFlowerAmount(b), 0);
+    const deliveredCount = requested.filter(b => b.flower_receipt_status === 'มอบแล้ว').length;
+
+    const setEl = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = Number(val).toLocaleString();
+    };
+    setEl('flowerReceiptReqCoops', reqCoops);
+    setEl('flowerReceiptReqQty', reqQty);
+    setEl('flowerReceiptReqAmount', reqAmount);
+    setEl('flowerReceiptDeliveredCount', deliveredCount);
+    setEl('flowerReceiptTotalReqCount', reqCoops);
+    setEl('flowerReceiptDeclinedCoops', declined.length);
+}
+
+function copyTextFallback(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position: fixed; top: -9999px; left: -9999px;';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    let ok = false;
+    try {
+        ok = document.execCommand('copy');
+    } catch (e) {
+        ok = false;
+    }
+    document.body.removeChild(ta);
+    return ok;
+}
+
+async function copyFlowerShopReceiptList() {
+    const filterValue = document.getElementById('flowerReceiptSummaryFilter')?.value || 'all';
+    const filterLabel = filterValue === 'paid' ? 'เฉพาะชำระแล้ว' : filterValue === 'pending' ? 'รอชำระ / รอตรวจสอบ' : 'ทั้งหมด';
+    const requested = getFlowerReceiptFilteredBookings()
+        .filter(b => b.flower_receipt === 'รับใบเสร็จ')
+        .sort((a, b) => String(a.coop_name || '').localeCompare(String(b.coop_name || ''), 'th'));
+
+    if (requested.length === 0) {
+        showToast('ไม่มีรายการสหกรณ์ที่ขอใบเสร็จค่าพานพุ่มตามเงื่อนไขนี้', 'info');
+        return;
+    }
+
+    const eventDisplayName = (window.activeEvent && window.activeEvent.name) || CONFIG.EVENT_NAME;
+    let totalQty = 0;
+    let totalAmount = 0;
+
+    const lines = requested.map((b, idx) => {
+        const qty = getBookingFlowerCount(b);
+        const amt = getBookingFlowerAmount(b);
+        totalQty += qty;
+        totalAmount += amt;
+        const statusTag = filterValue === 'all' ? ` [${b.payment_status === 'ชำระแล้ว' ? 'ชำระแล้ว' : 'รอชำระ'}]` : '';
+        return `${idx + 1}. ${b.coop_name} — ${qty} พาน (${amt.toLocaleString()} บาท)${statusTag}`;
+    });
+
+    const text = [
+        `รายชื่อสหกรณ์ที่ขอรับใบเสร็จค่าพานพุ่ม (ร้านดอกไม้)`,
+        `${eventDisplayName} (${filterLabel})`,
+        `------------------------`,
+        ...lines,
+        `------------------------`,
+        `รวมทั้งหมด ${requested.length} สหกรณ์ · ${totalQty} พาน · ${totalAmount.toLocaleString()} บาท`
+    ].join('\n');
+
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+        } else if (!copyTextFallback(text)) {
+            throw new Error('Clipboard unavailable');
+        }
+        showToast('คัดลอกรายชื่อสำหรับส่ง LINE ร้านดอกไม้แล้ว', 'success');
+    } catch (e) {
+        if (copyTextFallback(text)) {
+            showToast('คัดลอกรายชื่อสำหรับส่ง LINE ร้านดอกไม้แล้ว', 'success');
+        } else {
+            showToast('ไม่สามารถคัดลอกข้อความได้', 'error');
+        }
+    }
+}
+
+async function generateFlowerReceiptListPDF() {
+    if (typeof html2pdf === 'undefined') {
+        showToast('กำลังโหลดตัวสร้าง PDF กรุณารอสักครู่แล้วลองใหม่', 'info');
+        return;
+    }
+
+    const filterValue = document.getElementById('flowerReceiptSummaryFilter')?.value || 'all';
+    const filterLabel = filterValue === 'paid' ? 'เฉพาะชำระเงินแล้ว' : filterValue === 'pending' ? 'รอชำระ / รอตรวจสอบ' : 'ทั้งหมด';
+    const requested = getFlowerReceiptFilteredBookings()
+        .filter(b => b.flower_receipt === 'รับใบเสร็จ')
+        .sort((a, b) => String(a.coop_name || '').localeCompare(String(b.coop_name || ''), 'th'));
+
+    if (requested.length === 0) {
+        showToast('ไม่มีรายการสหกรณ์ที่ขอใบเสร็จค่าพานพุ่มตามเงื่อนไขนี้', 'info');
+        return;
+    }
+
+    const now = new Date();
+    const dateTimeStr = `${now.getDate()}/${now.getMonth() + 1}/${now.getFullYear() + 543} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} น.`;
+    const eventDisplayName = (window.activeEvent && window.activeEvent.name) || CONFIG.EVENT_NAME;
+
+    let totalQty = 0;
+    let totalAmount = 0;
+    const rowsHTML = requested.map((b, idx) => {
+        const qty = getBookingFlowerCount(b);
+        const amt = getBookingFlowerAmount(b);
+        totalQty += qty;
+        totalAmount += amt;
+        const noteText = b.flower_receipt_status === 'มอบแล้ว' ? 'มอบแล้ว' : '';
+        return `
+            <tr style="font-size: 11px;">
+                <td style="padding: 6px 8px; border: 1px solid #e2e8f0; text-align: center;">${idx + 1}</td>
+                <td style="padding: 6px 8px; border: 1px solid #e2e8f0; font-weight: 600; color: #0f172a;">${escapeHtml(b.coop_name)}</td>
+                <td style="padding: 6px 8px; border: 1px solid #e2e8f0; text-align: center; font-weight: 600;">${qty}</td>
+                <td style="padding: 6px 8px; border: 1px solid #e2e8f0; text-align: right; font-weight: 600;">${amt.toLocaleString()}</td>
+                <td style="padding: 6px 8px; border: 1px solid #e2e8f0; text-align: center;">${escapeHtml(b.payment_status || 'รอชำระ')}</td>
+                <td style="padding: 6px 8px; border: 1px solid #e2e8f0; text-align: center; color: #059669; font-weight: 600;">${escapeHtml(noteText)}</td>
+            </tr>`;
+    }).join('');
+
+    const pdfContent = `
+        <div id="pdf-flower-receipt-content" style="font-family: 'Kanit', sans-serif; width: 700px; padding: 22px 26px; background: #ffffff; color: #1e293b; box-sizing: border-box; line-height: 1.5;">
+            <div style="text-align: center; border-bottom: 3px solid #4338ca; padding-bottom: 12px; margin-bottom: 16px;">
+                <h1 style="font-size: 18px; font-weight: 700; color: #0f172a; margin: 0;">รายชื่อสหกรณ์ที่ขอรับใบเสร็จค่าพานพุ่ม (สำหรับร้านดอกไม้)</h1>
+                <p style="font-size: 12px; color: #475569; margin: 4px 0 0 0;">${escapeHtml(eventDisplayName)} · สถานะ: ${escapeHtml(filterLabel)}</p>
+                <div style="font-size: 10px; color: #94a3b8; font-family: monospace; margin-top: 4px;">วันที่ออกรายงาน: ${dateTimeStr}</div>
+            </div>
+
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 14px;">
+                <thead>
+                    <tr style="background: #f1f5f9; font-size: 11px; color: #334155;">
+                        <th style="padding: 7px 6px; border: 1px solid #cbd5e1; width: 42px;">ลำดับ</th>
+                        <th style="padding: 7px 8px; border: 1px solid #cbd5e1; text-align: left;">ชื่อสหกรณ์ (สำหรับออกใบเสร็จ)</th>
+                        <th style="padding: 7px 6px; border: 1px solid #cbd5e1; width: 72px;">จำนวน (พาน)</th>
+                        <th style="padding: 7px 8px; border: 1px solid #cbd5e1; width: 88px; text-align: right;">เป็นเงิน (บาท)</th>
+                        <th style="padding: 7px 6px; border: 1px solid #cbd5e1; width: 84px;">สถานะชำระ</th>
+                        <th style="padding: 7px 6px; border: 1px solid #cbd5e1; width: 88px;">หมายเหตุ / รับใบเสร็จ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${rowsHTML}
+                    <tr style="background: #eef2ff; font-size: 11px; font-weight: 700; color: #1e293b;">
+                        <td colspan="2" style="padding: 7px 8px; border: 1px solid #cbd5e1; text-align: right;">รวมทั้งสิ้น (${requested.length} สหกรณ์)</td>
+                        <td style="padding: 7px 6px; border: 1px solid #cbd5e1; text-align: center; color: #4338ca;">${totalQty}</td>
+                        <td style="padding: 7px 8px; border: 1px solid #cbd5e1; text-align: right; color: #4338ca;">${totalAmount.toLocaleString()}</td>
+                        <td colspan="2" style="padding: 7px 6px; border: 1px solid #cbd5e1;"></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div style="margin-top: 18px; border-top: 1px solid #e2e8f0; padding-top: 8px; font-size: 10px; color: #94a3b8; display: flex; justify-content: space-between;">
+                <span>* ใบเสร็จค่าพานพุ่มออกโดยร้านดอกไม้ ในนามชื่อสหกรณ์ตามรายการข้างต้น</span>
+                <span>สำนักงานสหกรณ์จังหวัดระยอง</span>
+            </div>
+        </div>`;
+
+    await renderAndDownloadPDF(
+        pdfContent,
+        `รายชื่อขอใบเสร็จพานพุ่ม_ร้านดอกไม้_${now.getFullYear()}${now.getMonth() + 1}${now.getDate()}.pdf`,
+        '#pdf-flower-receipt-content'
+    );
 }
 
 async function toggleDistributionStatus(id, isChecked) {
@@ -2326,6 +2777,11 @@ async function generateCoopPDF(coopId) {
                             <td style="padding: 5px 6px; color: #047857; font-weight: 600;">เงินสนับสนุนการจัดงาน</td>
                             <td style="padding: 5px 6px; text-align: center; color: #64748b;">-</td>
                             <td style="padding: 5px 6px; text-align: right; font-weight: 700; color: #059669;">+${Number(booking.sponsor_amount).toLocaleString()} บาท</td>
+                        </tr>` : ''}
+                        ${getBookingFlowerCount(booking) > 0 ? `
+                        <tr style="border-top: 1px solid #e2e8f0; font-size: 11px;">
+                            <td style="padding: 5px 6px; color: #475569; font-weight: 600;">ใบเสร็จค่าพานพุ่ม (ร้านดอกไม้)</td>
+                            <td colspan="2" style="padding: 5px 6px; text-align: right; font-weight: 700; color: ${booking.flower_receipt === 'รับใบเสร็จ' ? '#4338ca' : '#64748b'};">${escapeHtml(booking.flower_receipt || '-')}</td>
                         </tr>` : ''}
                     </table>
                 </div>

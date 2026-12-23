@@ -38,7 +38,7 @@
     </script>
 
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="./css/style.css?v=20261215_5">
+    <link rel="stylesheet" href="./css/style.css?v=20261223_1">
 
     <!-- html2pdf.js for exporting PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
@@ -440,13 +440,73 @@
                         </div>
                     </div>
 
+                    <!-- Flower Tray Receipt Summary (For Flower Shop) -->
+                    <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-3.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm sm:text-base font-bold text-slate-800">สรุปใบเสร็จค่าพานพุ่ม (สำหรับส่งร้านดอกไม้)</h3>
+                                <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">รวบรวมรายชื่อสหกรณ์ที่ขอใบเสร็จจากร้านดอกไม้ (ออกในนามชื่อสหกรณ์)</p>
+                            </div>
+                            <select id="flowerReceiptSummaryFilter" onchange="updateFlowerReceiptSummary()"
+                                class="px-3 py-1.5 border border-slate-200 rounded-xl bg-white text-slate-700 text-xs font-semibold outline-none focus:border-indigo-500">
+                                <option value="all">ทั้งหมด</option>
+                                <option value="paid">ชำระแล้ว</option>
+                                <option value="pending">รอชำระ / รอตรวจ</option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div class="bg-white border border-indigo-100 rounded-xl p-3">
+                                <p class="text-[11px] font-medium text-indigo-700">ขอรับใบเสร็จ</p>
+                                <p class="text-xl font-bold text-indigo-800 mt-0.5 tabular-nums"><span id="flowerReceiptReqCoops">0</span> <span class="text-xs font-medium text-slate-500">สหกรณ์</span></p>
+                                <p class="text-[11px] text-slate-500 mt-0.5 tabular-nums"><span id="flowerReceiptReqQty">0</span> พาน · <span id="flowerReceiptReqAmount">0</span> บาท</p>
+                            </div>
+                            <div class="bg-white border border-emerald-100 rounded-xl p-3">
+                                <p class="text-[11px] font-medium text-emerald-700">ส่งมอบใบเสร็จแล้ว</p>
+                                <p class="text-xl font-bold text-emerald-700 mt-0.5 tabular-nums"><span id="flowerReceiptDeliveredCount">0</span> <span class="text-xs font-medium text-slate-500">/ <span id="flowerReceiptTotalReqCount">0</span> รายการ</span></p>
+                                <p class="text-[11px] text-slate-500 mt-0.5">เฉพาะรายการที่ขอรับใบเสร็จ</p>
+                            </div>
+                            <div class="bg-white border border-slate-200 rounded-xl p-3">
+                                <p class="text-[11px] font-medium text-slate-500">ไม่รับใบเสร็จ</p>
+                                <p class="text-xl font-bold text-slate-700 mt-0.5 tabular-nums"><span id="flowerReceiptDeclinedCoops">0</span> <span class="text-xs font-medium text-slate-500">สหกรณ์</span></p>
+                                <p class="text-[11px] text-slate-500 mt-0.5">แจ้งความประสงค์ไม่รับตั้งแต่ตอนจอง</p>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-0.5">
+                            <p class="text-xs text-slate-500">ส่งรายชื่อให้ร้านดอกไม้ออกใบเสร็จล่วงหน้า</p>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="copyFlowerShopReceiptList()" type="button"
+                                    class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2 px-3.5 rounded-lg transition-colors">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                                    คัดลอกส่ง LINE ร้านดอกไม้
+                                </button>
+                                <button onclick="generateFlowerReceiptListPDF()" type="button"
+                                    class="inline-flex items-center gap-1.5 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold py-2 px-3.5 rounded-lg transition-colors">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                    PDF ส่งร้านดอกไม้
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Cooperative Detail Table -->
                     <div class="space-y-3">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <h3 class="text-sm sm:text-base font-bold text-slate-800">รายชื่อสหกรณ์และรายละเอียดการจอง</h3>
-                            <input type="search" id="summarySearchInput" placeholder="ค้นหาชื่อสหกรณ์ หรือ ID..."
-                                class="app-input sm:w-64 text-xs py-2"
-                                oninput="searchSummaryTable(this.value)">
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <select id="summaryReceiptFilter" onchange="setSummaryReceiptFilter(this.value)"
+                                    class="px-3 py-2 border border-slate-200 rounded-xl bg-white text-slate-700 text-xs font-semibold outline-none focus:border-indigo-500">
+                                    <option value="all">ใบเสร็จพานพุ่ม: ทั้งหมด</option>
+                                    <option value="requested">ขอรับใบเสร็จพานพุ่ม</option>
+                                    <option value="pending_delivery">รอส่งมอบใบเสร็จ</option>
+                                    <option value="delivered">มอบใบเสร็จแล้ว</option>
+                                    <option value="declined">ไม่รับใบเสร็จ</option>
+                                </select>
+                                <input type="search" id="summarySearchInput" placeholder="ค้นหาชื่อสหกรณ์ หรือ ID..."
+                                    class="app-input sm:w-56 text-xs py-2"
+                                    oninput="searchSummaryTable(this.value)">
+                            </div>
                         </div>
 
                         <!-- Mobile Admin Cards (< 768px) -->
@@ -471,6 +531,7 @@
                                             <th class="p-3 text-center font-semibold">สถานะ</th>
                                             <th id="bookingIdHeader" class="p-3 text-center font-semibold hidden">Booking ID</th>
                                             <th id="pdfExportHeader" class="p-3 text-center font-semibold hidden">เอกสาร</th>
+                                            <th id="flowerReceiptHeader" class="p-3 text-center font-semibold hidden">ใบเสร็จพานพุ่ม</th>
                                             <th id="distributionHeader" class="p-3 text-center font-semibold hidden">แจกจ่าย</th>
                                         </tr>
                                     </thead>
@@ -1053,10 +1114,10 @@
     </div>
 
     <!-- Scripts -->
-    <script src="./js/config.js?v=20261215_5"></script>
-    <script src="./js/api-client.js?v=20261215_5"></script>
-    <script src="./js/pwa.js?v=20261215_5"></script>
-    <script src="./js/app.js?v=20261215_5"></script>
+    <script src="./js/config.js?v=20261223_1"></script>
+    <script src="./js/api-client.js?v=20261223_1"></script>
+    <script src="./js/pwa.js?v=20261223_1"></script>
+    <script src="./js/app.js?v=20261223_1"></script>
 </body>
 
 </html>

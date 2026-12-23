@@ -62,6 +62,10 @@ const ApiClient = {
         return await this.request('updateDistributionStatus', { id, status });
     },
 
+    async updateFlowerReceiptStatus(id, status) {
+        return await this.request('updateFlowerReceiptStatus', { id, status });
+    },
+
     async deleteBooking(bookingId, pin) {
         return await this.request('deleteBooking', { bookingId, pin });
     },
