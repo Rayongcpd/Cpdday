@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'cpdday-shell-v2.4.0';
+const CACHE_VERSION = 'cpdday-shell-v2.4.1';
 
 const CORE_ASSETS = [
     './',

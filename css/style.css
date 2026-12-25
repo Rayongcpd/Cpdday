@@ -600,6 +600,25 @@ button, input, select, textarea {
     box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.14);
 }
 
+/* ===== App Footer Clearance (avoids overlap with mobile tab bar & live booking bar) ===== */
+.app-footer {
+    padding-bottom: calc(76px + var(--safe-bottom));
+}
+
+body.has-live-booking-bar .app-footer {
+    padding-bottom: calc(152px + var(--safe-bottom));
+}
+
+@media (min-width: 768px) {
+    .app-footer {
+        padding-bottom: 1rem;
+    }
+
+    body.has-live-booking-bar .app-footer {
+        padding-bottom: 6.5rem;
+    }
+}
+
 /* ===== Toast Notifications ===== */
 .toast {
     position: fixed;

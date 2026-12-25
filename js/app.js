@@ -268,7 +268,7 @@ function onLoadError(error) {
         showToast('ไม่สามารถซิงค์ข้อมูลล่าสุดได้ (ใช้ข้อมูลที่แคชไว้)', 'info');
     } else {
         document.getElementById('bookingClosedMessage')?.classList.add('hidden');
-        document.getElementById('liveBookingBar')?.classList.add('hidden');
+        setLiveBookingBarVisible(false);
         document.getElementById('bookingFormWrapper')?.classList.remove('hidden');
         const container = document.getElementById('dynamicBookingForm');
         if (container) {
@@ -283,6 +283,12 @@ function onLoadError(error) {
         }
         showToast('ไม่สามารถโหลดข้อมูลได้: ' + error.message, 'error');
     }
+}
+
+function setLiveBookingBarVisible(visible) {
+    const show = Boolean(visible);
+    document.getElementById('liveBookingBar')?.classList.toggle('hidden', !show);
+    document.body.classList.toggle('has-live-booking-bar', show);
 }
 
 function applyConfig() {
@@ -300,19 +306,16 @@ function applyConfig() {
 
     const bookingFormWrapper = document.getElementById('bookingFormWrapper');
     const bookingClosedDiv = document.getElementById('bookingClosedMessage');
-    const liveBar = document.getElementById('liveBookingBar');
     const isOpen = isBookingCurrentlyOpen();
 
     if (isOpen) {
         bookingFormWrapper?.classList.remove('hidden');
         bookingClosedDiv?.classList.add('hidden');
-        if (currentActiveTab === 'booking') {
-            liveBar?.classList.remove('hidden');
-        }
+        setLiveBookingBarVisible(currentActiveTab === 'booking');
     } else {
         bookingFormWrapper?.classList.add('hidden');
         bookingClosedDiv?.classList.remove('hidden');
-        liveBar?.classList.add('hidden');
+        setLiveBookingBarVisible(false);
     }
 }
 
@@ -467,14 +470,7 @@ function switchTab(tab, { updateHash = true } = {}) {
     document.getElementById('tab-' + tab)?.classList.add('active');
     document.getElementById('mobile-tab-' + tab)?.classList.add('active');
 
-    const liveBar = document.getElementById('liveBookingBar');
-    if (liveBar) {
-        if (tab === 'booking' && isBookingCurrentlyOpen()) {
-            liveBar.classList.remove('hidden');
-        } else {
-            liveBar.classList.add('hidden');
-        }
-    }
+    setLiveBookingBarVisible(tab === 'booking' && isBookingCurrentlyOpen());
 
     if (tab === 'booking') applyConfig();
     else if (tab === 'summary') updateSummaryTab();
