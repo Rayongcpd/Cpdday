@@ -38,7 +38,7 @@
     </script>
 
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="./css/style.css?v=20261225_1">
+    <link rel="stylesheet" href="./css/style.css?v=20261225_2">
 
     <!-- html2pdf.js for exporting PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
@@ -297,6 +297,7 @@
                         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                             <button type="button" onclick="setStatusFilter('all')" data-status-filter="all" class="filter-pill active">ทั้งหมด</button>
                             <button type="button" onclick="setStatusFilter('รอชำระ')" data-status-filter="รอชำระ" class="filter-pill">รอชำระ</button>
+                            <button type="button" onclick="setStatusFilter('โอนไม่ครบ')" data-status-filter="โอนไม่ครบ" class="filter-pill">โอนไม่ครบ</button>
                             <button type="button" onclick="setStatusFilter('รอตรวจสอบ')" data-status-filter="รอตรวจสอบ" class="filter-pill">รอตรวจสอบ</button>
                             <button type="button" onclick="setStatusFilter('ชำระแล้ว')" data-status-filter="ชำระแล้ว" class="filter-pill">ชำระแล้ว</button>
                         </div>
@@ -363,7 +364,7 @@
                                 class="px-3 py-2 sm:py-1.5 border border-slate-200 rounded-xl bg-white text-slate-700 text-xs font-semibold outline-none focus:border-indigo-500">
                                 <option value="all">ทั้งหมด</option>
                                 <option value="paid">ชำระเงินแล้ว</option>
-                                <option value="pending">ยังไม่ชำระ / รอตรวจ</option>
+                                <option value="pending">ยังไม่ชำระ / รอตรวจ / โอนไม่ครบ</option>
                             </select>
                         </div>
                     </div>
@@ -404,7 +405,7 @@
                                 class="px-3 py-1.5 border border-slate-200 rounded-xl bg-white text-slate-700 text-xs font-semibold outline-none focus:border-indigo-500">
                                 <option value="all">ทั้งหมด</option>
                                 <option value="paid">ชำระแล้ว</option>
-                                <option value="pending">รอชำระ / รอตรวจ</option>
+                                <option value="pending">รอชำระ / รอตรวจ / โอนไม่ครบ</option>
                             </select>
                         </div>
 
@@ -451,14 +452,14 @@
                                 class="px-3 py-1.5 border border-slate-200 rounded-xl bg-white text-slate-700 text-xs font-semibold outline-none focus:border-indigo-500">
                                 <option value="all">ทั้งหมด</option>
                                 <option value="paid">ชำระแล้ว</option>
-                                <option value="pending">รอชำระ / รอตรวจ</option>
+                                <option value="pending">รอชำระ / รอตรวจ / โอนไม่ครบ</option>
                             </select>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                             <div class="bg-white border border-indigo-100 rounded-xl p-3">
                                 <p class="text-[11px] font-medium text-indigo-700">ขอรับใบเสร็จ</p>
-                                <p class="text-xl font-bold text-indigo-800 mt-0.5 tabular-nums"><span id="flowerReceiptReqCoops">0</span> <span class="text-xs font-medium text-slate-500">สหกรณ์</span></p>
+                                <p class="text-xl font-bold text-indigo-800 mt-0.5 tabular-nums"><span id="flowerReceiptReqCoops">0</span> <span class="text-xs font-medium text-slate-500">รายการ</span></p>
                                 <p class="text-[11px] text-slate-500 mt-0.5 tabular-nums"><span id="flowerReceiptReqQty">0</span> พาน · <span id="flowerReceiptReqAmount">0</span> บาท</p>
                             </div>
                             <div class="bg-white border border-emerald-100 rounded-xl p-3">
@@ -468,7 +469,7 @@
                             </div>
                             <div class="bg-white border border-slate-200 rounded-xl p-3">
                                 <p class="text-[11px] font-medium text-slate-500">ไม่รับใบเสร็จ</p>
-                                <p class="text-xl font-bold text-slate-700 mt-0.5 tabular-nums"><span id="flowerReceiptDeclinedCoops">0</span> <span class="text-xs font-medium text-slate-500">สหกรณ์</span></p>
+                                <p class="text-xl font-bold text-slate-700 mt-0.5 tabular-nums"><span id="flowerReceiptDeclinedCoops">0</span> <span class="text-xs font-medium text-slate-500">รายการ</span></p>
                                 <p class="text-[11px] text-slate-500 mt-0.5">แจ้งความประสงค์ไม่รับตั้งแต่ตอนจอง</p>
                             </div>
                         </div>
@@ -494,7 +495,15 @@
                     <div class="space-y-3">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <h3 class="text-sm sm:text-base font-bold text-slate-800">รายชื่อสหกรณ์และรายละเอียดการจอง</h3>
-                            <div class="flex flex-col sm:flex-row gap-2">
+                            <div class="flex flex-col sm:flex-row flex-wrap gap-2">
+                                <select id="summaryPaymentFilter" onchange="setSummaryPaymentFilter(this.value)"
+                                    class="px-3 py-2 border border-slate-200 rounded-xl bg-white text-slate-700 text-xs font-semibold outline-none focus:border-indigo-500">
+                                    <option value="all">สถานะชำระ: ทั้งหมด</option>
+                                    <option value="รอชำระ">รอชำระ</option>
+                                    <option value="โอนไม่ครบ">โอนไม่ครบ</option>
+                                    <option value="รอตรวจสอบ">รอตรวจสอบ</option>
+                                    <option value="ชำระแล้ว">ชำระแล้ว</option>
+                                </select>
                                 <select id="summaryReceiptFilter" onchange="setSummaryReceiptFilter(this.value)"
                                     class="px-3 py-2 border border-slate-200 rounded-xl bg-white text-slate-700 text-xs font-semibold outline-none focus:border-indigo-500">
                                     <option value="all">ใบเสร็จพานพุ่ม: ทั้งหมด</option>
@@ -673,7 +682,7 @@
                 <p class="cursor-pointer hover:text-slate-600 transition-colors py-1.5 px-2" onclick="handleFooterClick()" title="แตะ 5 ครั้งสำหรับ Admin">
                     สำนักงานสหกรณ์จังหวัดระยอง &copy; 2026
                 </p>
-                <span>v2.4.1 PWA</span>
+                <span>v2.5.0 PWA</span>
             </div>
         </footer>
 
@@ -901,6 +910,12 @@
 
                 <!-- User Slip Upload Section -->
                 <div id="uploadSection" class="space-y-3">
+                    <!-- Partial Payment Alert (shown when status === โอนไม่ครบ) -->
+                    <div id="partialPaymentAlert" class="hidden bg-rose-50 border border-rose-200 rounded-xl p-3.5 space-y-1.5 text-xs"></div>
+
+                    <!-- Existing Slips Preview (shown when user has already uploaded slips) -->
+                    <div id="userExistingSlipsSection" class="hidden space-y-2 bg-slate-50 border border-slate-200 rounded-xl p-3"></div>
+
                     <div id="editCancelRow" class="flex gap-2">
                         <button id="editBookingBtn" onclick="startEditBooking()" type="button"
                             class="hidden flex-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 py-2 px-3 rounded-xl font-semibold text-xs">
@@ -926,11 +941,12 @@
                     </div>
 
                     <div class="space-y-2">
-                        <label class="block text-xs font-semibold text-slate-700">แนบหลักฐานการโอนเงิน (สลิป)</label>
+                        <label class="block text-xs font-semibold text-slate-700">แนบหลักฐานการโอนเงิน (เลือกได้หลายรูป สูงสุด 5 รูปต่อครั้ง)</label>
+                        <p class="text-[11px] text-slate-500">กรณีโอนหลายครั้งหรือโอนส่วนต่าง สามารถแนบรวมกันได้ (สูงสุด 10 รูปต่อรายการ)</p>
                         <p class="text-[11px] text-rose-600">* หากแนบสลิปแล้วจะไม่สามารถแก้ไขหรือยกเลิกรายการได้</p>
-                        <input type="file" id="slipInput" accept="image/*" onchange="previewSelectedSlip(this, 'slipPreviewContainer')"
+                        <input type="file" id="slipInput" accept="image/*" multiple onchange="previewSelectedSlips(this, 'slipPreviewContainer', 'user')"
                             class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 border border-slate-200 rounded-xl p-1.5 bg-white">
-                        <div id="slipPreviewContainer" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-2 text-center"></div>
+                        <div id="slipPreviewContainer" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-2.5 space-y-2"></div>
                         <button id="uploadBtn" onclick="uploadSlip()" type="button"
                             class="w-full bg-indigo-700 hover:bg-indigo-800 text-white py-3 px-4 rounded-xl font-semibold text-sm transition-colors">
                             อัปโหลดหลักฐานการโอน
@@ -940,36 +956,65 @@
 
                 <!-- Admin Slip & Verification Section -->
                 <div id="adminSlipSection" class="hidden space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-                    <label class="block text-xs font-semibold text-slate-700">หลักฐานการโอนเงิน (Admin)</label>
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="block text-xs font-semibold text-slate-700">หลักฐานการโอนเงิน (Admin)</label>
+                        <span id="adminSlipCountBadge" class="hidden text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full tabular-nums">0 รูป</span>
+                    </div>
                     <div id="slipDisplay" class="text-xs text-slate-600"></div>
 
                     <div class="pt-3 border-t border-slate-200 space-y-2">
-                        <label class="block text-xs font-medium text-slate-600">อัปโหลดสลิปเพิ่มเติมโดย Admin</label>
+                        <label class="block text-xs font-medium text-slate-600">อัปโหลดสลิปเพิ่มเติมโดย Admin (เลือกได้หลายรูป)</label>
                         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                            <input type="file" id="adminSlipInput" accept="image/*"
+                            <input type="file" id="adminSlipInput" accept="image/*" multiple onchange="previewSelectedSlips(this, 'adminSlipPreviewContainer', 'admin')"
                                 class="block w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 border border-slate-200 rounded-lg p-1 bg-white">
                             <button onclick="uploadSlip('adminSlipInput', 'adminUploadBtn')" id="adminUploadBtn" type="button"
                                 class="bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2.5 sm:py-2 rounded-lg text-xs font-semibold shrink-0">
                                 อัปโหลด
                             </button>
                         </div>
+                        <div id="adminSlipPreviewContainer" class="hidden rounded-xl border border-slate-200 bg-white p-2 space-y-2"></div>
                     </div>
                 </div>
 
                 <!-- Admin Status Update Section -->
                 <div id="adminStatusSection" class="hidden space-y-2.5">
                     <label class="block text-xs font-semibold text-slate-700">ปรับปรุงสถานะการชำระ</label>
-                    <div class="grid grid-cols-3 gap-2">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         <button onclick="updatePaymentStatus('รอชำระ')" type="button"
                             class="payment-status-btn py-2 px-2 border border-slate-200 rounded-xl text-xs font-semibold text-center"
                             data-status="รอชำระ">รอชำระ</button>
                         <button onclick="updatePaymentStatus('รอตรวจสอบ')" type="button"
                             class="payment-status-btn py-2 px-2 border border-slate-200 rounded-xl text-xs font-semibold text-center"
                             data-status="รอตรวจสอบ">รอตรวจสอบ</button>
+                        <button onclick="updatePaymentStatus('โอนไม่ครบ')" type="button"
+                            class="payment-status-btn py-2 px-2 border border-slate-200 rounded-xl text-xs font-semibold text-center"
+                            data-status="โอนไม่ครบ">โอนไม่ครบ</button>
                         <button onclick="updatePaymentStatus('ชำระแล้ว')" type="button"
                             class="payment-status-btn py-2 px-2 border border-slate-200 rounded-xl text-xs font-semibold text-center"
                             data-status="ชำระแล้ว">ชำระแล้ว</button>
                     </div>
+
+                    <!-- Partial Payment Details (Admin) -->
+                    <div id="partialPaymentFields" class="hidden bg-rose-50/70 border border-rose-200 rounded-xl p-3 space-y-2.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end">
+                            <div>
+                                <label for="adminPaidAmount" class="block text-[11px] font-semibold text-rose-800 mb-1">ยอดที่โอนมาแล้ว (บาท) <span class="text-rose-500">*</span></label>
+                                <input type="number" id="adminPaidAmount" min="0" inputmode="numeric" placeholder="0"
+                                    class="app-input py-2 px-3 text-sm font-bold tabular-nums bg-white"
+                                    oninput="updatePartialRemainingPreview()">
+                            </div>
+                            <div class="bg-white border border-rose-200 rounded-lg px-3 py-2 text-xs">
+                                <span class="text-slate-500">ยอดคงค้าง:</span>
+                                <span id="adminRemainingPreview" class="font-bold text-rose-700 tabular-nums ml-1">0 บาท</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="adminPaymentNote" class="block text-[11px] font-semibold text-rose-800 mb-1">หมายเหตุแจ้งผู้จอง</label>
+                            <input type="text" id="adminPaymentNote" placeholder="เช่น โอนขาดค่าพานพุ่ม 600 บาท"
+                                class="app-input py-2 px-3 text-xs bg-white">
+                        </div>
+                    </div>
+
                     <button id="savePaymentBtn" onclick="savePaymentStatus()" type="button"
                         class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 px-4 rounded-xl font-semibold text-xs transition-colors">
                         บันทึกสถานะ
@@ -1011,12 +1056,21 @@
                     class="absolute left-2 sm:left-3 z-10 bg-white/25 text-white w-10 h-10 rounded-full hover:bg-white/40 transition hidden backdrop-blur-sm">❮</button>
                 <img id="galleryImage" referrerpolicy="no-referrer" src="" alt="หลักฐานการโอนเงิน"
                     class="max-w-full max-h-[65dvh] object-contain rounded-lg select-none">
+                <div id="galleryErrorFallback" class="hidden text-center text-white/85 text-xs space-y-2 p-4">
+                    <p>ไม่สามารถแสดงตัวอย่างรูปภาพนี้ได้โดยตรง</p>
+                    <a id="galleryFallbackDriveLink" href="#" target="_blank" rel="noopener noreferrer"
+                        class="inline-flex items-center gap-1 bg-white text-indigo-700 font-semibold px-3.5 py-2 rounded-lg hover:bg-indigo-50 transition-colors">
+                        เปิดรูปต้นฉบับใน Google Drive ↗
+                    </a>
+                </div>
                 <button onclick="nextImage()" id="nextBtn" type="button" aria-label="รูปถัดไป"
                     class="absolute right-2 sm:right-3 z-10 bg-white/25 text-white w-10 h-10 rounded-full hover:bg-white/40 transition hidden backdrop-blur-sm">❯</button>
             </div>
-            <div class="p-2.5 border-t border-slate-100 text-center text-xs text-slate-500 tabular-nums">
-                รูปที่ <span id="currentImageIndex">0</span> / <span id="totalImages">0</span>
-                <span id="gallerySwipeHint" class="hidden sm:hidden text-slate-400 ml-1">· ปัดซ้าย/ขวา</span>
+            <div class="p-2.5 border-t border-slate-100 text-center text-xs text-slate-500 tabular-nums flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+                <span>รูปที่ <span id="currentImageIndex">0</span> / <span id="totalImages">0</span></span>
+                <span id="gallerySwipeHint" class="hidden sm:hidden text-slate-400">· ปัดซ้าย/ขวา</span>
+                <a id="galleryDriveLink" href="#" target="_blank" rel="noopener noreferrer"
+                    class="hidden text-indigo-700 hover:underline font-semibold">เปิดรูปใน Google Drive ↗</a>
             </div>
         </div>
     </div>
@@ -1114,10 +1168,10 @@
     </div>
 
     <!-- Scripts -->
-    <script src="./js/config.js?v=20261225_1"></script>
-    <script src="./js/api-client.js?v=20261225_1"></script>
-    <script src="./js/pwa.js?v=20261225_1"></script>
-    <script src="./js/app.js?v=20261225_1"></script>
+    <script src="./js/config.js?v=20261225_2"></script>
+    <script src="./js/api-client.js?v=20261225_2"></script>
+    <script src="./js/pwa.js?v=20261225_2"></script>
+    <script src="./js/app.js?v=20261225_2"></script>
 </body>
 
 </html>

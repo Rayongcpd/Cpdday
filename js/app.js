@@ -32,13 +32,18 @@ let paymentCurrentPage = 1;
 let statusSearchQuery = '';
 let statusFilterValue = 'all';
 let summarySearchQuery = '';
+let summaryPaymentFilter = 'all';
 let summaryReceiptFilter = 'all';
 let paymentSearchQuery = '';
 
 let verifiedPhoneNumber = '';
 let lastCreatedBookingId = null;
 let lastCreatedBookingPin = null;
+let pendingClientBookingId = null;
 let settingsDraftActivities = [];
+let activeLoadingRequests = 0;
+let pendingUserSlipFiles = [];
+let pendingAdminSlipFiles = [];
 const sessionVerifiedBookings = new Map();
 
 const SHIRT_SIZE_GUIDES = {
@@ -79,6 +84,62 @@ function isBookingCurrentlyOpen() {
         return String(window.activeEvent.status).trim().toLowerCase() === 'open';
     }
     return Boolean(appSettings._loaded && appSettings.IS_BOOKING_OPEN);
+}
+
+function getStatusBadgeClass(status) {
+    if (status === 'ชำระแล้ว') return 'status-paid';
+    if (status === 'รอตรวจสอบ') return 'status-reviewing';
+    if (status === 'โอนไม่ครบ') return 'status-partial';
+    return 'status-pending';
+}
+
+function parseProofUrls(proofUrl) {
+    if (!proofUrl) return [];
+    return String(proofUrl).split(',').map(u => u.trim()).filter(Boolean);
+}
+
+function extractDriveFileId(url) {
+    if (!url) return '';
+    const s = String(url);
+    const m1 = s.match(/[?&]id=([^&]+)/);
+    if (m1 && m1[1]) return m1[1];
+    const m2 = s.match(/\/file\/d\/([^/]+)/);
+    if (m2 && m2[1]) return m2[1];
+    return '';
+}
+
+function getDriveViewUrl(url) {
+    const fileId = extractDriveFileId(url);
+    if (fileId) return `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/view`;
+    return String(url || '');
+}
+
+function getRemainingAmount(booking) {
+    if (!booking) return 0;
+    const total = Number(booking.total_amount) || 0;
+    const paid = Number(booking.paid_amount) || 0;
+    return Math.max(0, total - paid);
+}
+
+function isValidImageFile(file) {
+    if (!file) return false;
+    if (file.type && file.type.startsWith('image/')) return true;
+    return /\.(jpe?g|png|gif|webp|bmp|heic|heif)$/i.test(file.name || '');
+}
+
+function handleAdminAuthError(result) {
+    if (result && result.authError) {
+        isAdmin = false;
+        try { sessionStorage.removeItem('cpdday_admin_pin'); } catch (e) {}
+        localStorage.removeItem('isAdmin');
+        updateAdminUI();
+        updateAllTables();
+        showToast(result.error || 'เซสชัน Admin หมดอายุ กรุณาเข้าสู่ระบบใหม่', 'error');
+        document.getElementById('adminLoginModal')?.classList.remove('hidden');
+        setTimeout(() => document.getElementById('adminPin')?.focus(), 50);
+        return true;
+    }
+    return false;
 }
 
 function getColorObj(colorId) {
@@ -218,9 +279,9 @@ async function refreshData({ silent = false } = {}) {
             renderSettings();
         }
     } catch (error) {
-        onLoadError(error);
+        onLoadError(error, { silent });
     } finally {
-        showLoading(false);
+        if (!silent) showLoading(false);
         document.getElementById('bookingSkeleton')?.classList.add('hidden');
         if (refreshIcon) refreshIcon.classList.remove('animate-spin');
         if (refreshBtn) refreshBtn.disabled = false;
@@ -245,7 +306,6 @@ function updateAllTables() {
 }
 
 function onDataLoaded(data) {
-    showLoading(false);
     allBookings = Array.isArray(data) ? data : [];
     updateAllTables();
 
@@ -261,11 +321,10 @@ function onDataLoaded(data) {
     }
 }
 
-function onLoadError(error) {
-    showLoading(false);
+function onLoadError(error, { silent = false } = {}) {
     document.getElementById('bookingSkeleton')?.classList.add('hidden');
     if (allBookings.length > 0 || window.activeEvent) {
-        showToast('ไม่สามารถซิงค์ข้อมูลล่าสุดได้ (ใช้ข้อมูลที่แคชไว้)', 'info');
+        if (!silent) showToast('ไม่สามารถซิงค์ข้อมูลล่าสุดได้ (ใช้ข้อมูลที่แคชไว้)', 'info');
     } else {
         document.getElementById('bookingClosedMessage')?.classList.add('hidden');
         setLiveBookingBarVisible(false);
@@ -323,7 +382,15 @@ function applyConfig() {
 function showLoading(show) {
     const overlay = document.getElementById('loadingOverlay');
     if (!overlay) return;
-    overlay.classList.toggle('hidden', !show);
+    if (show) {
+        activeLoadingRequests++;
+        overlay.classList.remove('hidden');
+    } else {
+        activeLoadingRequests = Math.max(0, activeLoadingRequests - 1);
+        if (activeLoadingRequests === 0) {
+            overlay.classList.add('hidden');
+        }
+    }
 }
 
 function showToast(message, type = 'info') {
@@ -378,7 +445,8 @@ function handleFooterClick() {
 function toggleAdmin() {
     if (isAdmin) {
         isAdmin = false;
-        localStorage.setItem('isAdmin', 'false');
+        try { sessionStorage.removeItem('cpdday_admin_pin'); } catch (e) {}
+        localStorage.removeItem('isAdmin');
         showToast('ออกจากระบบ Admin แล้ว');
         updateAdminUI();
         updateAllTables();
@@ -400,10 +468,10 @@ async function checkAdminPin() {
     showLoading(true);
     try {
         const result = await ApiClient.verifyAdminPin(pin);
-        showLoading(false);
         if (result.isOk) {
             isAdmin = true;
-            localStorage.setItem('isAdmin', 'true');
+            try { sessionStorage.setItem('cpdday_admin_pin', pin); } catch (e) {}
+            localStorage.removeItem('isAdmin');
             document.getElementById('adminLoginModal')?.classList.add('hidden');
             if (pinInput) pinInput.value = '';
             showToast('เข้าสู่ระบบ Admin สำเร็จ', 'success');
@@ -413,14 +481,19 @@ async function checkAdminPin() {
             showToast(result.error || 'รหัสผ่านไม่ถูกต้อง', 'error');
         }
     } catch (error) {
-        showLoading(false);
         showToast('ไม่สามารถเชื่อมต่อได้: ' + error.message, 'error');
+    } finally {
+        showLoading(false);
     }
 }
 
 function checkAdminState() {
-    if (localStorage.getItem('isAdmin') === 'true') {
-        isAdmin = true;
+    // Clean up legacy insecure localStorage flag; require sessionStorage PIN
+    localStorage.removeItem('isAdmin');
+    try {
+        isAdmin = Boolean(sessionStorage.getItem('cpdday_admin_pin'));
+    } catch (e) {
+        isAdmin = false;
     }
     updateAdminUI();
 }
@@ -507,7 +580,7 @@ function renderDynamicForm() {
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                     <label for="coopName" class="block text-xs font-medium text-slate-600 mb-1">ชื่อสหกรณ์ / สังกัด <span class="text-rose-500">*</span></label>
-                    <input type="text" id="coopName" placeholder="เช่น สหกรณ์การเกษตรเมืองระยอง จำกัด" class="app-input" oninput="syncFlowerReceiptCoopName()">
+                    <input type="text" id="coopName" placeholder="เช่น สหกรณ์การเกษตรเมืองระยอง จำกัด" class="app-input" oninput="pendingClientBookingId = null; syncFlowerReceiptCoopName()">
                 </div>
                 <div>
                     <label for="bookingPin" class="block text-xs font-medium text-slate-600 mb-1">เบอร์โทรศัพท์ติดต่อ (ใช้เป็น PIN) <span class="text-rose-500">*</span></label>
@@ -651,10 +724,21 @@ function isFlowerActivity(act) {
     return id === 'FLOWER' || name.includes('พาน');
 }
 
+function getFlowerActivityIds() {
+    const ids = new Set(['FLOWER']);
+    (window.availableActivities || []).forEach(act => {
+        if (isFlowerActivity(act) && act.id) {
+            ids.add(String(act.id).trim().toUpperCase());
+        }
+    });
+    return ids;
+}
+
 function getBookingFlowerCount(booking) {
     if (!booking || !Array.isArray(booking.items)) return 0;
+    const flowerIds = getFlowerActivityIds();
     return booking.items.reduce((sum, it) => {
-        if (String(it.activity_id || '').trim().toUpperCase() === 'FLOWER') {
+        if (flowerIds.has(String(it.activity_id || '').trim().toUpperCase())) {
             return sum + (Number(it.quantity) || 0);
         }
         return sum;
@@ -663,8 +747,9 @@ function getBookingFlowerCount(booking) {
 
 function getBookingFlowerAmount(booking) {
     if (!booking || !Array.isArray(booking.items)) return 0;
+    const flowerIds = getFlowerActivityIds();
     return booking.items.reduce((sum, it) => {
-        if (String(it.activity_id || '').trim().toUpperCase() === 'FLOWER') {
+        if (flowerIds.has(String(it.activity_id || '').trim().toUpperCase())) {
             return sum + ((Number(it.quantity) || 0) * (Number(it.price) || 0));
         }
         return sum;
@@ -735,6 +820,7 @@ function stepActivityQty(btn, delta) {
     const stepper = btn.closest('.qty-stepper');
     const input = stepper?.querySelector('input');
     if (!input) return;
+    pendingClientBookingId = null;
     const current = Math.max(0, parseInt(input.value, 10) || 0);
     const next = Math.max(0, current + delta);
     input.value = next > 0 ? String(next) : '';
@@ -742,12 +828,14 @@ function stepActivityQty(btn, delta) {
 }
 
 function onQtyInputChange(input) {
+    pendingClientBookingId = null;
     const val = parseInt(input.value, 10);
     if (!isNaN(val) && val < 0) input.value = '0';
     updateLiveBookingSummary();
 }
 
 function onSponsorInputChange(input) {
+    pendingClientBookingId = null;
     const val = parseInt(input.value, 10);
     if (!isNaN(val) && val < 0) input.value = '0';
     updateLiveBookingSummary();
@@ -815,6 +903,7 @@ function closeSizeGuideModal() {
 }
 
 function selectColor(color) {
+    pendingClientBookingId = null;
     selectedColor = color;
     document.querySelectorAll('.color-card-btn').forEach(btn => btn.classList.remove('selected'));
     const targetCard = document.querySelector(`.color-card-btn[data-color="${CSS.escape(color)}"]`);
@@ -851,16 +940,16 @@ async function previewBooking() {
         showLoading(true);
         try {
             const result = await ApiClient.checkBlockedPhone(bookingPin);
-            showLoading(false);
             if (result.isBlocked) {
                 showBlockedPhoneModal();
                 return;
             }
             verifiedPhoneNumber = bookingPin;
         } catch (error) {
-            showLoading(false);
-            showToast('ไม่สามารถตรวจสอบเบอร์โทรได้ในขณะนี้', 'error');
+            showToast(error.message || 'ไม่สามารถตรวจสอบเบอร์โทรได้ในขณะนี้', 'error');
             return;
+        } finally {
+            showLoading(false);
         }
     }
 
@@ -915,7 +1004,8 @@ async function previewBooking() {
         return;
     }
 
-    const hasFlower = items.some(it => String(it.activity_id || '').trim().toUpperCase() === 'FLOWER' && it.quantity > 0);
+    const flowerIds = getFlowerActivityIds();
+    const hasFlower = items.some(it => flowerIds.has(String(it.activity_id || '').trim().toUpperCase()) && it.quantity > 0);
     if (hasFlower && !['รับใบเสร็จ', 'ไม่รับใบเสร็จ'].includes(selectedFlowerReceipt)) {
         showToast('กรุณาเลือกว่าต้องการรับใบเสร็จค่าพานพุ่มหรือไม่', 'error');
         const receiptBox = document.getElementById('flowerReceiptBox');
@@ -961,6 +1051,10 @@ async function previewBooking() {
         </div>
     `;
 
+    if (!editingBookingId && !pendingClientBookingId) {
+        pendingClientBookingId = generateClientBookingId();
+    }
+
     window.currentPreviewItems = items;
     window.currentPreviewTotal = totalCost;
     window.currentPreviewFlowerReceipt = flowerReceiptChoice;
@@ -1003,15 +1097,34 @@ function closeOrderSuccessModal() {
 function copyBookingId() {
     const id = document.getElementById('successBookingId')?.textContent || lastCreatedBookingId;
     if (!id) return;
-    navigator.clipboard?.writeText(id)
-        .then(() => showToast('คัดลอกรหัสการจองแล้ว: ' + id, 'success'))
-        .catch(() => showToast('รหัสการจอง: ' + id, 'info'));
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(id)
+            .then(() => showToast('คัดลอกรหัสการจองแล้ว: ' + id, 'success'))
+            .catch(() => {
+                if (copyTextFallback(id)) showToast('คัดลอกรหัสการจองแล้ว: ' + id, 'success');
+                else showToast('รหัสการจอง: ' + id, 'info');
+            });
+    } else if (copyTextFallback(id)) {
+        showToast('คัดลอกรหัสการจองแล้ว: ' + id, 'success');
+    } else {
+        showToast('รหัสการจอง: ' + id, 'info');
+    }
 }
 
 function copyBankAccount() {
-    navigator.clipboard?.writeText(CONFIG.BANK.ACCOUNT_RAW)
-        .then(() => showToast(`คัดลอกเลขบัญชี ${CONFIG.BANK.ACCOUNT_DISPLAY} แล้ว`, 'success'))
-        .catch(() => showToast(`เลขบัญชี: ${CONFIG.BANK.ACCOUNT_DISPLAY}`, 'info'));
+    const acc = CONFIG.BANK.ACCOUNT_RAW;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(acc)
+            .then(() => showToast(`คัดลอกเลขบัญชี ${CONFIG.BANK.ACCOUNT_DISPLAY} แล้ว`, 'success'))
+            .catch(() => {
+                if (copyTextFallback(acc)) showToast(`คัดลอกเลขบัญชี ${CONFIG.BANK.ACCOUNT_DISPLAY} แล้ว`, 'success');
+                else showToast(`เลขบัญชี: ${CONFIG.BANK.ACCOUNT_DISPLAY}`, 'info');
+            });
+    } else if (copyTextFallback(acc)) {
+        showToast(`คัดลอกเลขบัญชี ${CONFIG.BANK.ACCOUNT_DISPLAY} แล้ว`, 'success');
+    } else {
+        showToast(`เลขบัญชี: ${CONFIG.BANK.ACCOUNT_DISPLAY}`, 'info');
+    }
 }
 
 function proceedToUploadFromSuccess() {
@@ -1052,7 +1165,7 @@ async function confirmBooking() {
     const color = getColorObj(selectedColor);
     const colorNameText = color ? color.name : selectedColor;
     const isEditing = Boolean(editingBookingId);
-    const assignedId = editingBookingId || generateClientBookingId();
+    const assignedId = editingBookingId || pendingClientBookingId || generateClientBookingId();
 
     const bookingData = {
         id: assignedId,
@@ -1063,7 +1176,6 @@ async function confirmBooking() {
         coop_color_name: colorNameText,
         sponsor_amount: sponsorAmount,
         total_amount: totalAmount,
-        payment_status: 'รอชำระ',
         flower_receipt: window.currentPreviewFlowerReceipt || '-',
         items: items
     };
@@ -1082,28 +1194,31 @@ async function confirmBooking() {
 
             closePreview();
             sessionVerifiedBookings.set(finalId, bookingPin);
+            pendingClientBookingId = null;
 
+            const existingIdx = allBookings.findIndex(b => cleanId(b.id) === finalId);
+            const prevObj = existingIdx >= 0 ? allBookings[existingIdx] : {};
             const newBookingObj = {
                 id: finalId,
-                event_id: window.activeEvent ? window.activeEvent.id : null,
-                created_at: new Date().toISOString(),
+                event_id: prevObj.event_id || (window.activeEvent ? window.activeEvent.id : null),
+                created_at: prevObj.created_at || new Date().toISOString(),
                 coop_name: coopName,
                 coop_color: selectedColor,
                 coop_color_name: colorNameText,
                 sponsor_amount: sponsorAmount,
                 total_amount: finalTotal,
-                payment_status: 'รอชำระ',
-                proof_url: '',
-                pin: bookingPin,
-                distribution_status: 'ยังไม่แจก',
+                payment_status: prevObj.payment_status || 'รอชำระ',
+                proof_url: prevObj.proof_url || '',
+                paid_amount: Number(prevObj.paid_amount) || 0,
+                payment_note: prevObj.payment_note || '',
+                distribution_status: prevObj.distribution_status || 'ยังไม่แจก',
                 flower_receipt: result.flower_receipt || bookingData.flower_receipt || '-',
                 flower_receipt_status: result.flower_receipt_status || (bookingData.flower_receipt === 'รับใบเสร็จ' ? 'รอส่งมอบ' : '-'),
                 items: items
             };
 
-            const existingIdx = allBookings.findIndex(b => cleanId(b.id) === finalId);
             if (existingIdx >= 0) {
-                allBookings[existingIdx] = Object.assign({}, allBookings[existingIdx], newBookingObj);
+                allBookings[existingIdx] = Object.assign({}, prevObj, newBookingObj);
             } else {
                 allBookings.unshift(newBookingObj);
             }
@@ -1113,6 +1228,13 @@ async function confirmBooking() {
 
             if (isEditing) {
                 showToast('แก้ไขข้อมูลสำเร็จ', 'success');
+                switchTab('payment');
+                const searchInput = document.getElementById('paymentSearchInput');
+                if (searchInput) {
+                    searchInput.value = finalId;
+                    filterPaymentTable(finalId);
+                }
+                setTimeout(() => selectPaymentRow(finalId), 120);
             } else {
                 showToast('บันทึกการจองสำเร็จ', 'success');
                 openOrderSuccessModal(finalId, finalTotal, bookingPin);
@@ -1147,6 +1269,7 @@ function resetForm() {
     });
 
     editingBookingId = null;
+    pendingClientBookingId = null;
     selectedColor = '';
     selectedFlowerReceipt = '';
     verifiedPhoneNumber = '';
@@ -1210,7 +1333,8 @@ function proceedToEdit(bookingObj) {
     const pinEl = document.getElementById('bookingPin');
     if (coopEl) coopEl.value = target.coop_name || '';
     if (pinEl) {
-        pinEl.value = target.pin || '';
+        const verifiedPin = sessionVerifiedBookings.get(editingBookingId) || '';
+        pinEl.value = verifiedPin;
         pinEl.disabled = true;
     }
 
@@ -1267,7 +1391,6 @@ async function confirmCancelBooking() {
     showLoading(true);
     try {
         const result = await ApiClient.deleteBooking(cancelId, pinVal);
-        showLoading(false);
         if (result.isOk) {
             showToast(result.message || 'ยกเลิกการจองสำเร็จ', 'success');
             allBookings = allBookings.filter(b => cleanId(b.id) !== cancelId);
@@ -1280,8 +1403,9 @@ async function confirmCancelBooking() {
             showToast('เกิดข้อผิดพลาด: ' + result.error, 'error');
         }
     } catch (error) {
-        showLoading(false);
         showToast('เกิดข้อผิดพลาด: ' + error.message, 'error');
+    } finally {
+        showLoading(false);
     }
 }
 
@@ -1289,13 +1413,27 @@ function closePaymentModal() {
     document.getElementById('paymentDetailModal')?.classList.add('hidden');
     currentPaymentCoop = null;
     pendingPaymentStatus = null;
+    pendingUserSlipFiles = [];
+    pendingAdminSlipFiles = [];
+
     const previewContainer = document.getElementById('slipPreviewContainer');
     if (previewContainer) {
         previewContainer.innerHTML = '';
         previewContainer.classList.add('hidden');
     }
+    const adminPreviewContainer = document.getElementById('adminSlipPreviewContainer');
+    if (adminPreviewContainer) {
+        adminPreviewContainer.innerHTML = '';
+        adminPreviewContainer.classList.add('hidden');
+    }
     const slipInput = document.getElementById('slipInput');
     if (slipInput) slipInput.value = '';
+    const adminSlipInput = document.getElementById('adminSlipInput');
+    if (adminSlipInput) adminSlipInput.value = '';
+
+    document.getElementById('partialPaymentAlert')?.classList.add('hidden');
+    document.getElementById('userExistingSlipsSection')?.classList.add('hidden');
+    document.getElementById('partialPaymentFields')?.classList.add('hidden');
 }
 
 function closeSecurityModal() {
@@ -1307,28 +1445,49 @@ function closeSecurityModal() {
     }
 }
 
-function checkBookingPin() {
+async function checkBookingPin() {
     const inputPin = (document.getElementById('verifyBookingPin')?.value || '').trim();
     if (!inputPin) {
         showToast('กรุณากรอกเบอร์โทรศัพท์', 'error');
         return;
     }
-    const cleanInput = inputPin.replace(/[^0-9]/g, '');
-    const cleanStored = String((currentPaymentCoop && currentPaymentCoop.pin) || '').replace(/[^0-9]/g, '');
+    if (!currentPaymentCoop) return;
 
-    if (cleanInput === cleanStored || isAdmin) {
-        if (currentPaymentCoop) {
-            sessionVerifiedBookings.set(cleanId(currentPaymentCoop.id), cleanStored || cleanInput);
-        }
+    const cleanInput = inputPin.replace(/[^0-9]/g, '');
+    const targetId = cleanId(currentPaymentCoop.id);
+
+    if (isAdmin) {
         closeSecurityModal();
         if (pinAction === 'edit') proceedToEdit();
         else if (pinAction === 'cancel') confirmCancelBooking();
-        else if (pinAction === 'view_payment') {
-            renderPaymentInfo();
-            showToast('ยืนยันตัวตนสำเร็จ', 'success');
+        else if (pinAction === 'view_payment') renderPaymentInfo();
+        return;
+    }
+
+    if (cleanInput.length !== 10) {
+        showToast('กรุณากรอกเบอร์โทรศัพท์ให้ครบ 10 หลัก', 'error');
+        return;
+    }
+
+    showLoading(true);
+    try {
+        const result = await ApiClient.verifyBookingPin(targetId, cleanInput);
+        if (result && result.isOk) {
+            sessionVerifiedBookings.set(targetId, cleanInput);
+            closeSecurityModal();
+            if (pinAction === 'edit') proceedToEdit();
+            else if (pinAction === 'cancel') confirmCancelBooking();
+            else if (pinAction === 'view_payment') {
+                renderPaymentInfo();
+                showToast('ยืนยันตัวตนสำเร็จ', 'success');
+            }
+        } else {
+            showToast((result && result.error) || 'เบอร์โทรศัพท์ไม่ถูกต้อง', 'error');
         }
-    } else {
-        showToast('เบอร์โทรศัพท์ไม่ถูกต้อง', 'error');
+    } catch (error) {
+        showToast('ไม่สามารถตรวจสอบได้: ' + error.message, 'error');
+    } finally {
+        showLoading(false);
     }
 }
 
@@ -1342,13 +1501,13 @@ function updatePaymentTable() {
 
     listEl.innerHTML = '';
 
-    let filtered = allBookings.filter(b => ['รอชำระ', 'รอตรวจสอบ'].includes(b.payment_status));
+    let filtered = allBookings.filter(b => ['โอนไม่ครบ', 'รอชำระ', 'รอตรวจสอบ'].includes(b.payment_status));
     if (paymentSearchQuery) {
         filtered = filtered.filter(b => matchSearchQuery(b, paymentSearchQuery));
     }
 
     filtered.sort((a, b) => {
-        const order = { 'รอชำระ': 1, 'รอตรวจสอบ': 2 };
+        const order = { 'โอนไม่ครบ': 1, 'รอชำระ': 2, 'รอตรวจสอบ': 3 };
         const sA = order[a.payment_status] || 99;
         const sB = order[b.payment_status] || 99;
         if (sA !== sB) return sA - sB;
@@ -1369,10 +1528,12 @@ function updatePaymentTable() {
 
     paginatedItems.forEach(booking => {
         const bId = cleanId(booking.id);
-        const isReviewing = booking.payment_status === 'รอตรวจสอบ';
-        const badgeHtml = isReviewing
-            ? `<span class="status-badge status-reviewing">รอตรวจสอบ</span>`
-            : `<span class="status-badge status-pending">รอชำระ</span>`;
+        const statusClass = getStatusBadgeClass(booking.payment_status);
+        const badgeHtml = `<span class="status-badge ${statusClass}">${escapeHtml(booking.payment_status)}</span>`;
+        const isPartial = booking.payment_status === 'โอนไม่ครบ';
+        const paidAmt = Number(booking.paid_amount) || 0;
+        const remainingAmt = getRemainingAmount(booking);
+        const slipCount = parseProofUrls(booking.proof_url).length;
 
         const rowBtn = document.createElement('button');
         rowBtn.type = 'button';
@@ -1383,13 +1544,15 @@ function updatePaymentTable() {
                 <div class="flex items-center gap-2 flex-wrap">
                     <span class="font-mono text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">${escapeHtml(bId)}</span>
                     ${badgeHtml}
+                    ${slipCount > 0 ? `<span class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-full">สลิป ${slipCount} รูป</span>` : ''}
                 </div>
                 <p class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(booking.coop_name)}</p>
+                ${isPartial && paidAmt > 0 ? `<p class="text-[11px] font-semibold text-rose-600 tabular-nums">โอนแล้ว ${paidAmt.toLocaleString()} บาท · ค้างชำระ ${remainingAmt.toLocaleString()} บาท</p>` : ''}
             </div>
             <div class="text-right shrink-0 flex items-center gap-2">
                 <div>
-                    <p class="text-sm font-bold text-slate-900 tabular-nums">${Number(booking.total_amount || 0).toLocaleString()}</p>
-                    <p class="text-[11px] text-slate-400">บาท</p>
+                    <p class="text-sm font-bold ${isPartial && remainingAmt > 0 ? 'text-rose-700' : 'text-slate-900'} tabular-nums">${(isPartial && paidAmt > 0 ? remainingAmt : Number(booking.total_amount || 0)).toLocaleString()}</p>
+                    <p class="text-[11px] text-slate-400">${isPartial && paidAmt > 0 ? 'คงค้าง (บาท)' : 'บาท'}</p>
                 </div>
                 <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
             </div>
@@ -1446,8 +1609,7 @@ function loadPaymentInfo(coopId) {
     currentPaymentCoop = booking;
     pendingPaymentStatus = booking.payment_status;
 
-    const isSessionVerified = sessionVerifiedBookings.has(targetId) &&
-        sessionVerifiedBookings.get(targetId) === String(booking.pin || '').replace(/[^0-9]/g, '');
+    const isSessionVerified = sessionVerifiedBookings.has(targetId);
 
     if (isAdmin || isSessionVerified) {
         renderPaymentInfo();
@@ -1467,6 +1629,12 @@ function renderPaymentInfo() {
 
     const bId = cleanId(currentPaymentCoop.id);
     pendingPaymentStatus = pendingPaymentStatus || currentPaymentCoop.payment_status;
+    const proofs = parseProofUrls(currentPaymentCoop.proof_url);
+    const totalAmt = Number(currentPaymentCoop.total_amount) || 0;
+    const paidAmt = Number(currentPaymentCoop.paid_amount) || 0;
+    const remainingAmt = Math.max(0, totalAmt - paidAmt);
+    const isPartial = currentPaymentCoop.payment_status === 'โอนไม่ครบ';
+    const paymentNote = String(currentPaymentCoop.payment_note || '').trim();
 
     let itemsHTML = '';
     if (Array.isArray(currentPaymentCoop.items)) {
@@ -1491,11 +1659,17 @@ function renderPaymentInfo() {
     const flowerCount = getBookingFlowerCount(currentPaymentCoop);
     const flowerReceiptVal = currentPaymentCoop.flower_receipt || '-';
     const showFlowerReceiptRow = flowerCount > 0 || flowerReceiptVal === 'รับใบเสร็จ' || flowerReceiptVal === 'ไม่รับใบเสร็จ';
-    const statusClass = currentPaymentCoop.payment_status === 'ชำระแล้ว'
-        ? 'status-paid'
-        : currentPaymentCoop.payment_status === 'รอตรวจสอบ'
-            ? 'status-reviewing'
-            : 'status-pending';
+    const statusClass = getStatusBadgeClass(currentPaymentCoop.payment_status);
+
+    const partialSummaryHTML = (paidAmt > 0 && currentPaymentCoop.payment_status !== 'ชำระแล้ว') ? `
+        <div class="bg-rose-50/80 border border-rose-200 rounded-xl p-3 space-y-1 text-xs">
+            <div class="flex justify-between"><span class="text-slate-600">โอนมาแล้ว</span><span class="font-bold text-emerald-700 tabular-nums">${paidAmt.toLocaleString()} บาท</span></div>
+            <div class="flex justify-between"><span class="font-semibold text-rose-700">ยอดคงค้างชำระ</span><span class="font-bold text-rose-700 tabular-nums">${remainingAmt.toLocaleString()} บาท</span></div>
+            ${paymentNote ? `<p class="pt-1 border-t border-rose-200/70 text-rose-800">หมายเหตุ: ${escapeHtml(paymentNote)}</p>` : ''}
+        </div>` : (paymentNote ? `
+        <div class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-xs text-amber-900">
+            หมายเหตุจากเจ้าหน้าที่: ${escapeHtml(paymentNote)}
+        </div>` : '');
 
     const detailsHTML = `
         <div class="space-y-3">
@@ -1532,11 +1706,12 @@ function renderPaymentInfo() {
                     </div>
                 </div>` : ''}
             </div>
+            ${partialSummaryHTML}
         </div>
     `;
 
     document.getElementById('modalPaymentDetails').innerHTML = detailsHTML;
-    document.getElementById('modalTotalPayment').textContent = Number(currentPaymentCoop.total_amount || 0).toLocaleString();
+    document.getElementById('modalTotalPayment').textContent = totalAmt.toLocaleString();
     document.getElementById('paymentDetailModal')?.classList.remove('hidden');
 
     if (isAdmin) {
@@ -1544,23 +1719,116 @@ function renderPaymentInfo() {
         document.getElementById('adminStatusSection')?.classList.remove('hidden');
         document.getElementById('adminSlipSection')?.classList.remove('hidden');
 
+        const countBadge = document.getElementById('adminSlipCountBadge');
+        if (countBadge) {
+            countBadge.textContent = `${proofs.length} รูป`;
+            countBadge.classList.toggle('hidden', proofs.length === 0);
+        }
+
         const slipDisplay = document.getElementById('slipDisplay');
-        if (currentPaymentCoop.proof_url) {
-            const proofs = currentPaymentCoop.proof_url.split(',').map(u => u.trim()).filter(Boolean);
-            slipDisplay.innerHTML = `<button type="button" id="viewSlipGalleryBtn" class="text-indigo-700 hover:bg-indigo-100 font-semibold bg-indigo-50 px-3.5 py-2 rounded-lg border border-indigo-200 text-xs transition-colors">ดูหลักฐานการโอน (${proofs.length} รูป)</button>`;
-            document.getElementById('viewSlipGalleryBtn')?.addEventListener('click', () => openGallery(currentPaymentCoop.proof_url));
+        if (proofs.length > 0) {
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-3 sm:grid-cols-4 gap-2';
+            proofs.forEach((url, idx) => {
+                const card = document.createElement('div');
+                card.className = 'slip-thumb-card';
+                const imgBtn = document.createElement('button');
+                imgBtn.type = 'button';
+                imgBtn.className = 'w-full h-full block cursor-pointer p-0 border-0 bg-transparent';
+                imgBtn.title = `เปิดดูสลิปที่ ${idx + 1}`;
+                imgBtn.innerHTML = `<img referrerpolicy="no-referrer" src="${escapeAttr(url)}" alt="สลิปที่ ${idx + 1}" loading="lazy"><span class="slip-thumb-label">สลิป #${idx + 1}</span>`;
+                imgBtn.addEventListener('click', () => openGallery(currentPaymentCoop.proof_url, idx));
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'slip-thumb-remove';
+                delBtn.title = 'ลบรูปสลิปนี้';
+                delBtn.textContent = '×';
+                delBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    removeSlipConfirm(url, idx + 1);
+                });
+
+                card.appendChild(imgBtn);
+                card.appendChild(delBtn);
+                grid.appendChild(card);
+            });
+            slipDisplay.innerHTML = '';
+            slipDisplay.appendChild(grid);
         } else {
             slipDisplay.innerHTML = `<div class="p-3 bg-white rounded-lg border border-slate-200 text-center text-slate-400 text-xs">ยังไม่มีการแนบหลักฐาน</div>`;
         }
+
+        const paidInput = document.getElementById('adminPaidAmount');
+        const noteInput = document.getElementById('adminPaymentNote');
+        if (paidInput) paidInput.value = paidAmt > 0 ? String(paidAmt) : '';
+        if (noteInput) noteInput.value = paymentNote;
         updateStatusButtons(pendingPaymentStatus);
+        togglePartialFieldsVisibility(pendingPaymentStatus);
     } else {
         document.getElementById('uploadSection')?.classList.remove('hidden');
         document.getElementById('adminStatusSection')?.classList.add('hidden');
         document.getElementById('adminSlipSection')?.classList.add('hidden');
 
+        // Partial Payment Alert Banner for User
+        const partialAlert = document.getElementById('partialPaymentAlert');
+        if (partialAlert) {
+            if (isPartial) {
+                partialAlert.classList.remove('hidden');
+                partialAlert.innerHTML = `
+                    <p class="font-bold text-rose-800">เจ้าหน้าที่ตรวจสอบพบว่ายอดโอนยังไม่ครบ</p>
+                    <p class="text-rose-700 tabular-nums">โอนแล้ว <strong>${paidAmt.toLocaleString()} บาท</strong> · กรุณาโอนเพิ่มเติมอีก <strong>${remainingAmt.toLocaleString()} บาท</strong> แล้วแนบสลิปส่วนต่างด้านล่าง</p>
+                    ${paymentNote ? `<p class="text-rose-800 bg-white/70 border border-rose-200 rounded-lg px-2.5 py-1.5">หมายเหตุ: ${escapeHtml(paymentNote)}</p>` : ''}
+                `;
+            } else {
+                partialAlert.classList.add('hidden');
+                partialAlert.innerHTML = '';
+            }
+        }
+
+        // Existing Uploaded Slips Section for User (prevents duplicate confusion)
+        const existingSection = document.getElementById('userExistingSlipsSection');
+        if (existingSection) {
+            if (proofs.length > 0) {
+                existingSection.classList.remove('hidden');
+                const statusText = currentPaymentCoop.payment_status === 'รอตรวจสอบ'
+                    ? 'อยู่ระหว่างรอเจ้าหน้าที่ตรวจสอบ'
+                    : currentPaymentCoop.payment_status === 'โอนไม่ครบ'
+                        ? 'สามารถแนบสลิปส่วนต่างเพิ่มได้ด้านล่าง'
+                        : '';
+                existingSection.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                        <span class="font-semibold text-slate-800">หลักฐานที่แนบแล้ว (${proofs.length} รูป)</span>
+                        <span class="text-[11px] text-sky-700 font-medium">${escapeHtml(statusText)}</span>
+                    </div>
+                `;
+                const grid = document.createElement('div');
+                grid.className = 'grid grid-cols-3 sm:grid-cols-4 gap-2';
+                proofs.forEach((url, idx) => {
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.className = 'slip-thumb-card p-0 cursor-pointer';
+                    card.innerHTML = `<img referrerpolicy="no-referrer" src="${escapeAttr(url)}" alt="สลิปที่ ${idx + 1}" loading="lazy"><span class="slip-thumb-label">สลิป #${idx + 1}</span>`;
+                    card.addEventListener('click', () => openGallery(currentPaymentCoop.proof_url, idx));
+                    grid.appendChild(card);
+                });
+                existingSection.appendChild(grid);
+            } else {
+                existingSection.classList.add('hidden');
+                existingSection.innerHTML = '';
+            }
+        }
+
+        const uploadBtn = document.getElementById('uploadBtn');
+        if (uploadBtn && !uploadBtn.disabled) {
+            if (isPartial) uploadBtn.textContent = 'อัปโหลดสลิปโอนส่วนต่างเพิ่มเติม';
+            else if (proofs.length > 0) uploadBtn.textContent = 'อัปโหลดหลักฐานเพิ่มเติม';
+            else uploadBtn.textContent = 'อัปโหลดหลักฐานการโอน';
+        }
+
         const editBtn = document.getElementById('editBookingBtn');
         const cancelBtn = document.getElementById('cancelBookingBtn');
-        const canModify = ['รอชำระ', 'รอตรวจสอบ'].includes(currentPaymentCoop.payment_status) && !currentPaymentCoop.proof_url;
+        const canModify = ['รอชำระ', 'รอตรวจสอบ'].includes(currentPaymentCoop.payment_status) && proofs.length === 0;
 
         if (canModify) {
             editBtn?.classList.toggle('hidden', !isBookingCurrentlyOpen());
@@ -1573,11 +1841,11 @@ function renderPaymentInfo() {
 }
 
 // ===== Image Gallery =====
-function openGallery(urlStr) {
+function openGallery(urlStr, startIndex = 0) {
     if (!urlStr) return;
-    currentProofUrls = String(urlStr).split(',').map(u => u.trim()).filter(Boolean);
+    currentProofUrls = parseProofUrls(urlStr);
     if (currentProofUrls.length === 0) return;
-    currentUrlIndex = 0;
+    currentUrlIndex = Math.max(0, Math.min(startIndex, currentProofUrls.length - 1));
     updateGalleryImage();
     document.getElementById('imageGalleryModal')?.classList.remove('hidden');
 }
@@ -1588,7 +1856,38 @@ function closeGallery() {
 
 function updateGalleryImage() {
     const imgEl = document.getElementById('galleryImage');
-    if (imgEl) imgEl.src = currentProofUrls[currentUrlIndex] || '';
+    const errorBox = document.getElementById('galleryErrorFallback');
+    const driveLink = document.getElementById('galleryDriveLink');
+    const fallbackDriveLink = document.getElementById('galleryFallbackDriveLink');
+    const currentUrl = currentProofUrls[currentUrlIndex] || '';
+    const viewUrl = getDriveViewUrl(currentUrl);
+
+    if (errorBox) errorBox.classList.add('hidden');
+    if (imgEl) {
+        imgEl.classList.remove('hidden');
+        imgEl.onload = () => {
+            errorBox?.classList.add('hidden');
+            imgEl.classList.remove('hidden');
+        };
+        imgEl.onerror = () => {
+            imgEl.classList.add('hidden');
+            errorBox?.classList.remove('hidden');
+        };
+        imgEl.src = currentUrl;
+    }
+
+    if (driveLink) {
+        if (viewUrl) {
+            driveLink.href = viewUrl;
+            driveLink.classList.remove('hidden');
+        } else {
+            driveLink.classList.add('hidden');
+        }
+    }
+    if (fallbackDriveLink && viewUrl) {
+        fallbackDriveLink.href = viewUrl;
+    }
+
     document.getElementById('currentImageIndex').textContent = currentUrlIndex + 1;
     document.getElementById('totalImages').textContent = currentProofUrls.length;
     const prevBtn = document.getElementById('prevBtn');
@@ -1614,32 +1913,106 @@ function prevImage() {
     updateGalleryImage();
 }
 
-// ===== Slip Preview, Compression & Upload =====
-function previewSelectedSlip(input, containerId) {
+// ===== Multi-Slip Preview, Queue, Compression, Upload & Remove =====
+function getSlipQueue(mode) {
+    return mode === 'admin' ? pendingAdminSlipFiles : pendingUserSlipFiles;
+}
+
+function setSlipQueue(mode, list) {
+    if (mode === 'admin') pendingAdminSlipFiles = list;
+    else pendingUserSlipFiles = list;
+}
+
+function previewSelectedSlips(input, containerId, mode = 'user') {
+    const files = Array.from(input?.files || []);
+    if (files.length === 0) return;
+
+    const existingCount = currentPaymentCoop ? parseProofUrls(currentPaymentCoop.proof_url).length : 0;
+    const queue = getSlipQueue(mode);
+    const maxAllowed = Math.max(0, Math.min(5 - queue.length, 10 - existingCount - queue.length));
+
+    if (maxAllowed <= 0) {
+        showToast(existingCount + queue.length >= 10 ? 'แนบหลักฐานได้สูงสุด 10 รูปต่อรายการจอง' : 'เลือกได้สูงสุดครั้งละ 5 รูป', 'error');
+        if (input) input.value = '';
+        return;
+    }
+
+    let skippedInvalid = 0;
+    let added = 0;
+    for (const file of files) {
+        if (added >= maxAllowed) break;
+        if (!isValidImageFile(file)) {
+            skippedInvalid++;
+            continue;
+        }
+        queue.push(file);
+        added++;
+    }
+
+    if (skippedInvalid > 0) {
+        showToast(`ข้ามไฟล์ที่ไม่ใช่รูปภาพ ${skippedInvalid} ไฟล์`, 'error');
+    }
+    if (files.length - skippedInvalid > maxAllowed) {
+        showToast(`เลือกได้เพิ่มอีกสูงสุด ${maxAllowed} รูป`, 'info');
+    }
+
+    // Reset input so user can pick additional photos sequentially on mobile
+    if (input) input.value = '';
+    renderSlipQueue(containerId, mode);
+}
+
+function removeQueuedSlip(mode, index) {
+    const queue = getSlipQueue(mode);
+    queue.splice(index, 1);
+    const containerId = mode === 'admin' ? 'adminSlipPreviewContainer' : 'slipPreviewContainer';
+    renderSlipQueue(containerId, mode);
+}
+
+function renderSlipQueue(containerId, mode = 'user') {
     const container = document.getElementById(containerId);
     if (!container) return;
-    const file = input?.files?.[0];
-    if (!file) {
+    const queue = getSlipQueue(mode);
+
+    if (queue.length === 0) {
         container.innerHTML = '';
         container.classList.add('hidden');
         return;
     }
-    if (!file.type.startsWith('image/')) {
-        showToast('กรุณาเลือกไฟล์รูปภาพเท่านั้น', 'error');
-        input.value = '';
-        container.classList.add('hidden');
-        return;
-    }
 
-    const reader = new FileReader();
-    reader.onload = (e) => {
-        container.innerHTML = `
-            <img src="${e.target.result}" alt="ตัวอย่างสลิป" class="max-h-44 mx-auto rounded-lg object-contain">
-            <p class="text-[11px] text-slate-500 mt-1">${escapeHtml(file.name)} (${Math.round(file.size / 1024)} KB)</p>
-        `;
-        container.classList.remove('hidden');
-    };
-    reader.readAsDataURL(file);
+    container.classList.remove('hidden');
+    container.innerHTML = `
+        <div class="flex items-center justify-between text-[11px] text-slate-600 px-0.5">
+            <span class="font-semibold">เตรียมอัปโหลด ${queue.length} รูป (สูงสุด 5 รูปต่อครั้ง)</span>
+            <button type="button" onclick="setSlipQueue('${mode}', []); renderSlipQueue('${containerId}', '${mode}')" class="text-rose-600 hover:underline font-medium">ล้างทั้งหมด</button>
+        </div>
+        <div class="grid grid-cols-3 sm:grid-cols-4 gap-2" id="${containerId}_grid"></div>
+    `;
+
+    const grid = container.querySelector(`#${containerId}_grid`);
+    queue.forEach((file, idx) => {
+        const card = document.createElement('div');
+        card.className = 'slip-thumb-card';
+        const img = document.createElement('img');
+        img.alt = file.name || `รูปที่ ${idx + 1}`;
+        const label = document.createElement('span');
+        label.className = 'slip-thumb-label';
+        label.textContent = `${Math.max(1, Math.round(file.size / 1024))} KB`;
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'slip-thumb-remove';
+        delBtn.textContent = '×';
+        delBtn.title = 'นำรูปนี้ออก';
+        delBtn.addEventListener('click', () => removeQueuedSlip(mode, idx));
+
+        card.appendChild(img);
+        card.appendChild(label);
+        card.appendChild(delBtn);
+        grid.appendChild(card);
+
+        const reader = new FileReader();
+        reader.onload = (e) => { img.src = e.target.result; };
+        reader.readAsDataURL(file);
+    });
 }
 
 function compressImageFile(file, maxSize = 1400, quality = 0.82) {
@@ -1666,14 +2039,14 @@ function compressImageFile(file, maxSize = 1400, quality = 0.82) {
                 const ctx = canvas.getContext('2d');
                 if (!ctx) {
                     const base64Fallback = String(e.target.result).split(',')[1];
-                    resolve({ base64: base64Fallback, mimeType: file.type || 'image/jpeg' });
+                    resolve({ base64Data: base64Fallback, mimeType: file.type || 'image/jpeg' });
                     return;
                 }
                 ctx.fillStyle = '#FFFFFF';
                 ctx.fillRect(0, 0, width, height);
                 ctx.drawImage(img, 0, 0, width, height);
                 const dataUrl = canvas.toDataURL('image/jpeg', quality);
-                resolve({ base64: dataUrl.split(',')[1], mimeType: 'image/jpeg' });
+                resolve({ base64Data: dataUrl.split(',')[1], mimeType: 'image/jpeg' });
             };
             img.src = e.target.result;
         };
@@ -1683,43 +2056,63 @@ function compressImageFile(file, maxSize = 1400, quality = 0.82) {
 
 async function uploadSlip(inputId = 'slipInput', btnId = 'uploadBtn') {
     if (!currentPaymentCoop) return;
+    const mode = inputId === 'adminSlipInput' ? 'admin' : 'user';
+    const previewContainerId = mode === 'admin' ? 'adminSlipPreviewContainer' : 'slipPreviewContainer';
     const fileInput = document.getElementById(inputId);
-    const file = fileInput?.files?.[0];
-    if (!file) {
-        showToast('กรุณาเลือกไฟล์รูปภาพ', 'error');
-        return;
+
+    let filesToUpload = [...getSlipQueue(mode)];
+    if (filesToUpload.length === 0 && fileInput?.files?.length) {
+        filesToUpload = Array.from(fileInput.files).filter(isValidImageFile);
     }
-    if (!file.type.startsWith('image/')) {
-        showToast('รองรับเฉพาะไฟล์รูปภาพเท่านั้น', 'error');
+
+    if (filesToUpload.length === 0) {
+        showToast('กรุณาเลือกไฟล์รูปภาพอย่างน้อย 1 รูป', 'error');
         return;
     }
 
     const uploadBtn = document.getElementById(btnId);
     const originalText = uploadBtn.innerHTML;
     uploadBtn.disabled = true;
-    uploadBtn.innerHTML = '<div class="spinner mx-auto"></div>';
+    uploadBtn.innerHTML = `<div class="inline-flex items-center justify-center gap-2"><div class="spinner"></div><span>กำลังอัปโหลด ${filesToUpload.length} รูป...</span></div>`;
 
     try {
-        const { base64, mimeType } = await compressImageFile(file);
-        const result = await ApiClient.uploadSlip(currentPaymentCoop, base64, mimeType);
+        const compressedFiles = [];
+        for (let i = 0; i < filesToUpload.length; i++) {
+            const compressed = await compressImageFile(filesToUpload[i]);
+            compressedFiles.push(compressed);
+        }
+
+        const targetId = cleanId(currentPaymentCoop.id);
+        const verifiedPin = sessionVerifiedBookings.get(targetId) || '';
+        const result = await ApiClient.uploadSlip(currentPaymentCoop, compressedFiles, verifiedPin);
+
+        if (handleAdminAuthError(result)) return;
 
         if (result && result.isOk) {
-            showToast('อัปโหลดหลักฐานสำเร็จ', 'success');
-            fileInput.value = '';
+            showToast(`อัปโหลดหลักฐานสำเร็จ (${compressedFiles.length} รูป)`, 'success');
+            if (fileInput) fileInput.value = '';
+            setSlipQueue(mode, []);
+            renderSlipQueue(previewContainerId, mode);
 
-            const targetId = cleanId(currentPaymentCoop.id);
             const idx = allBookings.findIndex(b => cleanId(b.id) === targetId);
             if (idx >= 0) {
-                const prevUrls = allBookings[idx].proof_url ? allBookings[idx].proof_url + ',' : '';
-                if (result.url) allBookings[idx].proof_url = prevUrls + result.url;
-                if (allBookings[idx].payment_status !== 'ชำระแล้ว') {
+                if (Array.isArray(result.all_proof_urls)) {
+                    allBookings[idx].proof_url = result.all_proof_urls.join(',');
+                } else {
+                    const existing = parseProofUrls(allBookings[idx].proof_url);
+                    const addedUrls = Array.isArray(result.urls) ? result.urls : (result.url ? [result.url] : []);
+                    allBookings[idx].proof_url = existing.concat(addedUrls).join(',');
+                }
+                if (result.payment_status) {
+                    allBookings[idx].payment_status = result.payment_status;
+                } else if (allBookings[idx].payment_status !== 'ชำระแล้ว') {
                     allBookings[idx].payment_status = 'รอตรวจสอบ';
                 }
                 currentPaymentCoop = allBookings[idx];
                 pendingPaymentStatus = currentPaymentCoop.payment_status;
             }
 
-            if (inputId === 'adminSlipInput') {
+            if (mode === 'admin') {
                 renderPaymentInfo();
                 updateAllTables();
             } else {
@@ -1738,13 +2131,65 @@ async function uploadSlip(inputId = 'slipInput', btnId = 'uploadBtn') {
     }
 }
 
-// ===== Admin Payment Status =====
+async function removeSlipConfirm(url, indexLabel) {
+    if (!isAdmin || !currentPaymentCoop) return;
+    if (!confirm(`ต้องการลบรูปสลิป #${indexLabel} ออกจากรายการนี้หรือไม่?\n(ไฟล์ใน Google Drive จะถูกย้ายไปที่ถังขยะ)`)) return;
+
+    const targetId = cleanId(currentPaymentCoop.id);
+    showLoading(true);
+    try {
+        const result = await ApiClient.removeSlip(targetId, url);
+        if (handleAdminAuthError(result)) return;
+
+        if (result && result.isOk) {
+            showToast('ลบรูปสลิปเรียบร้อยแล้ว', 'success');
+            const idx = allBookings.findIndex(b => cleanId(b.id) === targetId);
+            if (idx >= 0) {
+                allBookings[idx].proof_url = result.proof_url || '';
+                if (result.payment_status) {
+                    allBookings[idx].payment_status = result.payment_status;
+                }
+                currentPaymentCoop = allBookings[idx];
+                pendingPaymentStatus = currentPaymentCoop.payment_status;
+            }
+            renderPaymentInfo();
+            updateAllTables();
+            refreshData({ silent: true });
+        } else {
+            showToast('เกิดข้อผิดพลาด: ' + ((result && result.error) || 'ลบไม่สำเร็จ'), 'error');
+        }
+    } catch (error) {
+        showToast('เกิดข้อผิดพลาด: ' + error.message, 'error');
+    } finally {
+        showLoading(false);
+    }
+}
+
+// ===== Admin Payment Status & Partial Payment =====
+function togglePartialFieldsVisibility(status) {
+    const partialBox = document.getElementById('partialPaymentFields');
+    if (!partialBox) return;
+    const isPartial = status === 'โอนไม่ครบ';
+    partialBox.classList.toggle('hidden', !isPartial);
+    if (isPartial) updatePartialRemainingPreview();
+}
+
+function updatePartialRemainingPreview() {
+    const previewEl = document.getElementById('adminRemainingPreview');
+    if (!previewEl || !currentPaymentCoop) return;
+    const total = Number(currentPaymentCoop.total_amount) || 0;
+    const paid = Math.max(0, Math.round(Number(document.getElementById('adminPaidAmount')?.value) || 0));
+    const remaining = Math.max(0, total - paid);
+    previewEl.textContent = `${remaining.toLocaleString()} บาท`;
+}
+
 function updateStatusButtons(status) {
     document.querySelectorAll('.payment-status-btn').forEach(btn => {
         btn.classList.remove(
             'bg-emerald-50', 'border-emerald-500', 'text-emerald-700',
             'bg-amber-50', 'border-amber-500', 'text-amber-700',
-            'bg-sky-50', 'border-sky-500', 'text-sky-700'
+            'bg-sky-50', 'border-sky-500', 'text-sky-700',
+            'bg-rose-50', 'border-rose-500', 'text-rose-700'
         );
         btn.classList.add('border-slate-200', 'text-slate-700', 'bg-white');
     });
@@ -1754,6 +2199,7 @@ function updateStatusButtons(status) {
         selectedBtn.classList.remove('border-slate-200', 'text-slate-700', 'bg-white');
         if (status === 'ชำระแล้ว') selectedBtn.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-700');
         else if (status === 'รอตรวจสอบ') selectedBtn.classList.add('bg-sky-50', 'border-sky-500', 'text-sky-700');
+        else if (status === 'โอนไม่ครบ') selectedBtn.classList.add('bg-rose-50', 'border-rose-500', 'text-rose-700');
         else selectedBtn.classList.add('bg-amber-50', 'border-amber-500', 'text-amber-700');
     }
 }
@@ -1762,13 +2208,16 @@ function updatePaymentStatus(status) {
     if (!currentPaymentCoop) return;
     pendingPaymentStatus = status;
     updateStatusButtons(status);
+    togglePartialFieldsVisibility(status);
 }
 
 async function savePaymentStatus() {
     if (!currentPaymentCoop || !isAdmin) return;
     const nextStatus = pendingPaymentStatus || currentPaymentCoop.payment_status;
+    const totalAmt = Number(currentPaymentCoop.total_amount) || 0;
+    const proofs = parseProofUrls(currentPaymentCoop.proof_url);
 
-    if (nextStatus === 'ชำระแล้ว' && !currentPaymentCoop.proof_url) {
+    if (nextStatus === 'ชำระแล้ว' && proofs.length === 0) {
         showMessageModal(
             'ไม่สามารถบันทึกสถานะได้',
             'ไม่สามารถเปลี่ยนสถานะเป็น "ชำระแล้ว" ได้<br>เนื่องจากยังไม่ได้แนบหลักฐานการโอนเงิน (สลิป)',
@@ -1777,23 +2226,44 @@ async function savePaymentStatus() {
         return;
     }
 
+    let paidAmount = 0;
+    let paymentNote = (document.getElementById('adminPaymentNote')?.value || '').trim();
+
+    if (nextStatus === 'โอนไม่ครบ') {
+        paidAmount = Math.max(0, Math.round(Number(document.getElementById('adminPaidAmount')?.value) || 0));
+        if (paidAmount <= 0 || (totalAmt > 0 && paidAmount >= totalAmt)) {
+            showToast('กรุณาระบุยอดที่โอนมาแล้วให้ถูกต้อง (มากกว่า 0 และน้อยกว่ายอดรวม)', 'error');
+            document.getElementById('adminPaidAmount')?.focus();
+            return;
+        }
+    } else if (nextStatus === 'ชำระแล้ว') {
+        paidAmount = totalAmt;
+    }
+
     const btn = document.getElementById('savePaymentBtn');
     const originalText = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = '<div class="spinner mx-auto"></div>';
 
-    const payload = Object.assign({}, currentPaymentCoop, {
+    const payload = {
+        id: cleanId(currentPaymentCoop.id),
         payment_status: nextStatus,
+        paid_amount: paidAmount,
+        payment_note: paymentNote,
         status_only: true
-    });
+    };
 
     try {
         const result = await ApiClient.updateBooking(payload);
+        if (handleAdminAuthError(result)) return;
+
         if (result && result.isOk) {
             const targetId = cleanId(currentPaymentCoop.id);
             const idx = allBookings.findIndex(b => cleanId(b.id) === targetId);
             if (idx >= 0) {
-                allBookings[idx].payment_status = nextStatus;
+                allBookings[idx].payment_status = result.payment_status || nextStatus;
+                allBookings[idx].paid_amount = result.paid_amount !== undefined ? Number(result.paid_amount) : paidAmount;
+                allBookings[idx].payment_note = result.payment_note !== undefined ? result.payment_note : paymentNote;
             }
             showToast('บันทึกสถานะสำเร็จ', 'success');
             closePaymentModal();
@@ -1838,7 +2308,7 @@ function updatePublicStatusTable() {
     if (tbody) tbody.innerHTML = '';
     if (cardList) cardList.innerHTML = '';
 
-    const statusOrder = { 'รอชำระ': 1, 'รอตรวจสอบ': 2, 'ชำระแล้ว': 3 };
+    const statusOrder = { 'โอนไม่ครบ': 1, 'รอชำระ': 2, 'รอตรวจสอบ': 3, 'ชำระแล้ว': 4 };
     let filtered = allBookings;
 
     if (statusFilterValue !== 'all') {
@@ -1883,9 +2353,7 @@ function updatePublicStatusTable() {
 
     paginated.forEach(booking => {
         const bId = cleanId(booking.id);
-        let statusClass = 'status-pending';
-        if (booking.payment_status === 'ชำระแล้ว') statusClass = 'status-paid';
-        else if (booking.payment_status === 'รอตรวจสอบ') statusClass = 'status-reviewing';
+        const statusClass = getStatusBadgeClass(booking.payment_status);
 
         if (tbody) {
             const row = document.createElement('tr');
@@ -1922,6 +2390,12 @@ function updatePublicStatusTable() {
 // ===== Summary Tab (Admin) =====
 function searchSummaryTable(query) {
     summarySearchQuery = (query || '').toLowerCase();
+    summaryCurrentPage = 1;
+    updateSummaryTab();
+}
+
+function setSummaryPaymentFilter(val) {
+    summaryPaymentFilter = val || 'all';
     summaryCurrentPage = 1;
     updateSummaryTab();
 }
@@ -1985,7 +2459,12 @@ function getDateFilteredBookings() {
     if (!startDate && !endDate) return allBookings;
 
     return allBookings.filter(b => {
-        const bDate = parseBookingDate(b.id);
+        let bDate = null;
+        if (b.created_at) {
+            const parsedTs = new Date(b.created_at);
+            if (!isNaN(parsedTs.getTime())) bDate = parsedTs;
+        }
+        if (!bDate) bDate = parseBookingDate(b.id);
         if (!bDate) return false;
         if (startDate && bDate < startDate) return false;
         if (endDate && bDate > endDate) return false;
@@ -2060,6 +2539,9 @@ function updateSummaryTab() {
     if (mobileList) mobileList.innerHTML = '';
 
     let filtered = dateFiltered;
+    if (summaryPaymentFilter !== 'all') {
+        filtered = filtered.filter(b => b.payment_status === summaryPaymentFilter);
+    }
     if (summaryReceiptFilter === 'requested') {
         filtered = filtered.filter(b => b.flower_receipt === 'รับใบเสร็จ');
     } else if (summaryReceiptFilter === 'pending_delivery') {
@@ -2074,7 +2556,7 @@ function updateSummaryTab() {
         filtered = filtered.filter(b => matchSearchQuery(b, summarySearchQuery));
     }
 
-    const statusOrder = { 'รอชำระ': 1, 'รอตรวจสอบ': 2, 'ชำระแล้ว': 3 };
+    const statusOrder = { 'โอนไม่ครบ': 1, 'รอชำระ': 2, 'รอตรวจสอบ': 3, 'ชำระแล้ว': 4 };
     filtered = [...filtered].sort((a, b) => {
         const sA = statusOrder[a.payment_status] || 999;
         const sB = statusOrder[b.payment_status] || 999;
@@ -2109,22 +2591,34 @@ function updateSummaryTab() {
     paginated.forEach(booking => {
         const bId = cleanId(booking.id);
         let shirtTotal = 0, flowerTotal = 0, tableTotal = 0;
+        const flowerIds = getFlowerActivityIds();
         if (Array.isArray(booking.items)) {
             booking.items.forEach(it => {
-                if (it.activity_id === 'SHIRT') shirtTotal += Number(it.quantity) || 0;
-                else if (it.activity_id === 'FLOWER') flowerTotal += Number(it.quantity) || 0;
-                else if (it.activity_id === 'TABLE') tableTotal += Number(it.quantity) || 0;
+                const actUpper = String(it.activity_id || '').trim().toUpperCase();
+                if (actUpper === 'SHIRT') shirtTotal += Number(it.quantity) || 0;
+                else if (flowerIds.has(actUpper)) flowerTotal += Number(it.quantity) || 0;
+                else if (actUpper === 'TABLE') tableTotal += Number(it.quantity) || 0;
             });
         }
 
-        let statusClass = 'status-pending';
-        if (booking.payment_status === 'ชำระแล้ว') statusClass = 'status-paid';
-        else if (booking.payment_status === 'รอตรวจสอบ') statusClass = 'status-reviewing';
+        const statusClass = getStatusBadgeClass(booking.payment_status);
+        const isPartial = booking.payment_status === 'โอนไม่ครบ';
+        const remainingAmt = getRemainingAmount(booking);
+        const proofs = parseProofUrls(booking.proof_url);
+        const slipCount = proofs.length;
 
         const isDist = booking.distribution_status === 'แจกแล้ว';
         const reqFlowerReceipt = booking.flower_receipt === 'รับใบเสร็จ';
         const declinedFlowerReceipt = booking.flower_receipt === 'ไม่รับใบเสร็จ';
         const isReceiptDelivered = booking.flower_receipt_status === 'มอบแล้ว';
+
+        const statusBadgeBtn = isAdmin
+            ? `<button type="button" onclick="selectPaymentRow('${escapeAttr(bId)}')" title="คลิกเพื่อดูสลิป / จัดการสถานะชำระเงิน" class="status-badge ${statusClass} cursor-pointer hover:opacity-80 transition-opacity">${escapeHtml(booking.payment_status)}</button>`
+            : `<span class="status-badge ${statusClass}">${escapeHtml(booking.payment_status)}</span>`;
+
+        const partialCaption = (isPartial && (Number(booking.paid_amount) || 0) > 0)
+            ? `<div class="text-[10px] font-semibold text-rose-600 mt-0.5 tabular-nums whitespace-nowrap">ค้าง ${remainingAmt.toLocaleString()} ฿</div>`
+            : '';
 
         const flowerCellBadge = flowerTotal > 0
             ? (reqFlowerReceipt
@@ -2157,10 +2651,10 @@ function updateSummaryTab() {
                 <td class="p-3 text-center">
                     <button type="button" onclick="showSizeDetail('${escapeAttr(bId)}')" class="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2.5 py-1 rounded-lg font-medium transition-colors">ดูรายการ</button>
                 </td>
-                <td class="p-3 text-center"><span class="status-badge ${statusClass}">${escapeHtml(booking.payment_status)}</span></td>
+                <td class="p-3 text-center">${statusBadgeBtn}${partialCaption}</td>
                 <td class="p-3 text-center font-mono text-[11px] text-slate-500 ${isAdmin ? '' : 'hidden'}">
                     <div>${escapeHtml(bId)}</div>
-                    ${booking.proof_url ? `<button type="button" class="slip-preview-btn text-[11px] text-indigo-700 hover:underline mt-0.5">ดูสลิป</button>` : ''}
+                    ${slipCount > 0 ? `<button type="button" class="slip-preview-btn text-[11px] text-indigo-700 hover:underline mt-0.5">ดูสลิป (${slipCount})</button>` : ''}
                 </td>
                 <td class="p-3 text-center ${isAdmin ? '' : 'hidden'}">
                     <button type="button" onclick="generateCoopPDF('${escapeAttr(bId)}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-semibold transition-colors">PDF</button>
@@ -2191,7 +2685,10 @@ function updateSummaryTab() {
                         <p class="font-bold text-sm text-slate-900 leading-snug break-words">${escapeHtml(booking.coop_name)}</p>
                         <p class="font-mono text-[11px] text-slate-400 mt-0.5">${escapeHtml(bId)} · ${getColorBadgeHtml(booking.coop_color)}</p>
                     </div>
-                    <span class="status-badge ${statusClass} shrink-0">${escapeHtml(booking.payment_status)}</span>
+                    <div class="text-right shrink-0">
+                        ${statusBadgeBtn}
+                        ${partialCaption}
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-4 gap-1.5 bg-slate-50 rounded-lg p-2 text-center text-[11px] tabular-nums">
@@ -2208,7 +2705,8 @@ function updateSummaryTab() {
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <div class="flex flex-wrap items-center gap-1.5">
                         <button type="button" onclick="showSizeDetail('${escapeAttr(bId)}')" class="bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-lg text-xs font-semibold">ดูรายการ</button>
-                        ${isAdmin && booking.proof_url ? `<button type="button" class="mobile-slip-btn bg-sky-50 text-sky-700 px-3 py-1.5 rounded-lg text-xs font-semibold">ดูสลิป</button>` : ''}
+                        ${isAdmin ? `<button type="button" onclick="selectPaymentRow('${escapeAttr(bId)}')" class="bg-amber-50 text-amber-800 px-3 py-1.5 rounded-lg text-xs font-semibold">จัดการชำระ</button>` : ''}
+                        ${isAdmin && slipCount > 0 ? `<button type="button" class="mobile-slip-btn bg-sky-50 text-sky-700 px-3 py-1.5 rounded-lg text-xs font-semibold">ดูสลิป (${slipCount})</button>` : ''}
                         ${isAdmin ? `<button type="button" onclick="generateCoopPDF('${escapeAttr(bId)}')" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold">PDF</button>` : ''}
                     </div>
                     ${isAdmin ? `
@@ -2386,7 +2884,7 @@ async function toggleFlowerReceiptStatus(id, isChecked) {
     showLoading(true);
     try {
         const result = await ApiClient.updateFlowerReceiptStatus(targetId, newStatus);
-        showLoading(false);
+        if (handleAdminAuthError(result)) return;
         if (result && result.isOk) {
             showToast(`อัปเดตสถานะใบเสร็จเป็น "${newStatus}" สำเร็จ`, 'success');
             const booking = allBookings.find(b => cleanId(b.id) === targetId);
@@ -2397,9 +2895,10 @@ async function toggleFlowerReceiptStatus(id, isChecked) {
             updateSummaryTab();
         }
     } catch (error) {
-        showLoading(false);
         showToast('เกิดข้อผิดพลาด: ' + error.message, 'error');
         updateSummaryTab();
+    } finally {
+        showLoading(false);
     }
 }
 
@@ -2471,7 +2970,7 @@ async function copyFlowerShopReceiptList() {
         const amt = getBookingFlowerAmount(b);
         totalQty += qty;
         totalAmount += amt;
-        const statusTag = filterValue === 'all' ? ` [${b.payment_status === 'ชำระแล้ว' ? 'ชำระแล้ว' : 'รอชำระ'}]` : '';
+        const statusTag = filterValue === 'all' ? ` [${b.payment_status || 'รอชำระ'}]` : '';
         return `${idx + 1}. ${b.coop_name} — ${qty} พาน (${amt.toLocaleString()} บาท)${statusTag}`;
     });
 
@@ -2593,7 +3092,7 @@ async function toggleDistributionStatus(id, isChecked) {
     showLoading(true);
     try {
         const result = await ApiClient.updateDistributionStatus(targetId, newStatus);
-        showLoading(false);
+        if (handleAdminAuthError(result)) return;
         if (result.isOk) {
             showToast(`อัปเดตสถานะเป็น "${newStatus}" สำเร็จ`, 'success');
             const booking = allBookings.find(b => cleanId(b.id) === targetId);
@@ -2604,9 +3103,10 @@ async function toggleDistributionStatus(id, isChecked) {
             updateSummaryTab();
         }
     } catch (error) {
-        showLoading(false);
         showToast('เกิดข้อผิดพลาด: ' + error.message, 'error');
         updateSummaryTab();
+    } finally {
+        showLoading(false);
     }
 }
 
@@ -2658,7 +3158,9 @@ async function generateCoopPDF(coopId) {
     let standardItemsHTML = '';
     let grandTotal = 0;
 
+    const handledActIds = new Set();
     (window.availableActivities || []).forEach(act => {
+        handledActIds.add(String(act.id || '').trim().toUpperCase());
         const items = (booking.items || []).filter(it => it.activity_id === act.id);
         if (items.length === 0) return;
 
@@ -2725,7 +3227,26 @@ async function generateCoopPDF(coopId) {
         }
     });
 
+    // Fallback rows for any legacy/deleted activity items not in current availableActivities
+    (booking.items || []).forEach(it => {
+        const key = String(it.activity_id || '').trim().toUpperCase();
+        if (handledActIds.has(key)) return;
+        const qty = Number(it.quantity) || 0;
+        const unitPrice = Number(it.price) || 0;
+        const lineTotal = qty * unitPrice;
+        grandTotal += lineTotal;
+        standardItemsHTML += `
+            <tr style="border-bottom: 1px solid #e2e8f0; font-size: 11px; line-height: 1.5;">
+                <td style="padding: 5px 6px; font-weight: 500;">${escapeHtml(it.activity_id)}${it.option ? ` (${escapeHtml(it.option)})` : ''}</td>
+                <td style="padding: 5px 6px; text-align: center; font-weight: 600;">${qty}</td>
+                <td style="padding: 5px 6px; text-align: right; font-weight: 700; color: #1e293b;">${lineTotal.toLocaleString()} บาท</td>
+            </tr>`;
+    });
+
     grandTotal += (Number(booking.sponsor_amount) || 0);
+    const paidAmount = Number(booking.paid_amount) || 0;
+    const remainingAmount = Math.max(0, grandTotal - paidAmount);
+    const isPartial = booking.payment_status === 'โอนไม่ครบ' && paidAmount > 0;
     const eventDisplayName = (window.activeEvent && window.activeEvent.name) || CONFIG.EVENT_NAME;
 
     const pdfContent = `
@@ -2782,10 +3303,12 @@ async function generateCoopPDF(coopId) {
                     </table>
                 </div>
 
-                <div style="flex: 0.8; background: #f0fdf4; border: 2px solid #22c55e; border-radius: 8px; padding: 12px 14px; text-align: center; display: flex; flex-direction: column; justify-content: center;">
-                    <div style="font-size: 11px; font-weight: 700; color: #15803d;">ยอดชำระเงินสุทธิ</div>
-                    <div style="font-size: 24px; font-weight: 700; color: #166534; margin: 4px 0;">${grandTotal.toLocaleString()} <span style="font-size: 12px;">บาท</span></div>
-                    <div style="font-size: 11px; font-weight: 600; color: #15803d;">สถานะ: ${escapeHtml(booking.payment_status || 'รอชำระ')}</div>
+                <div style="flex: 0.8; background: ${isPartial ? '#fff1f2' : '#f0fdf4'}; border: 2px solid ${isPartial ? '#f43f5e' : '#22c55e'}; border-radius: 8px; padding: 12px 14px; text-align: center; display: flex; flex-direction: column; justify-content: center;">
+                    <div style="font-size: 11px; font-weight: 700; color: ${isPartial ? '#be123c' : '#15803d'};">ยอดชำระเงินสุทธิ</div>
+                    <div style="font-size: 24px; font-weight: 700; color: ${isPartial ? '#9f1239' : '#166534'}; margin: 4px 0;">${grandTotal.toLocaleString()} <span style="font-size: 12px;">บาท</span></div>
+                    <div style="font-size: 11px; font-weight: 600; color: ${isPartial ? '#be123c' : '#15803d'};">สถานะ: ${escapeHtml(booking.payment_status || 'รอชำระ')}</div>
+                    ${isPartial ? `<div style="font-size: 10px; color: #9f1239; margin-top: 4px;">โอนแล้ว ${paidAmount.toLocaleString()} บาท · คงค้าง ${remainingAmount.toLocaleString()} บาท</div>` : ''}
+                    ${booking.payment_note ? `<div style="font-size: 9px; color: #64748b; margin-top: 2px;">${escapeHtml(booking.payment_note)}</div>` : ''}
                 </div>
             </div>
 
@@ -2841,7 +3364,11 @@ async function generateDetailedSummaryPDF(filterType = 'all') {
         });
     });
 
+    let totalSponsor = 0;
+    let totalOverallRevenue = 0;
     filtered.forEach(b => {
+        totalSponsor += Number(b.sponsor_amount) || 0;
+        totalOverallRevenue += Number(b.total_amount) || 0;
         if (!Array.isArray(b.items)) return;
         b.items.forEach(it => {
             const summ = activitySummaries[it.activity_id];
@@ -2884,10 +3411,15 @@ async function generateDetailedSummaryPDF(filterType = 'all') {
                     </tr>`;
             }).join('');
 
+            const colorGrandTotals = (window.availableColors || []).map(c => {
+                const colSum = (act.options || []).reduce((s, opt) => s + ((summ.options[opt] && summ.options[opt][c.id]) || 0), 0);
+                return `<td style="padding: 7px 8px; border: 1px solid #cbd5e1; text-align: center; font-weight: 700; background: #eef2ff; color: #312e81;">${colSum}</td>`;
+            }).join('');
+
             sectionsHTML += `
                 <div style="margin-bottom: 20px; page-break-inside: avoid;">
                     <div style="font-size: 13px; font-weight: 700; color: #1e293b; margin-bottom: 8px; border-left: 4px solid #4338ca; padding-left: 10px;">
-                        สรุปยอด: ${escapeHtml(act.name)} (รวมทั้งหมด ${summ.totalQty} ${escapeHtml(unitName)})
+                        สรุปยอด: ${escapeHtml(act.name)} (รวมทั้งหมด ${summ.totalQty} ${escapeHtml(unitName)} · ${summ.totalRevenue.toLocaleString()} บาท)
                     </div>
                     <table style="width: 100%; border-collapse: collapse; font-size: 11px; text-align: center;">
                         <thead>
@@ -2897,7 +3429,14 @@ async function generateDetailedSummaryPDF(filterType = 'all') {
                                 <th style="padding: 8px; border: 1px solid #e2e8f0; background: #1e293b; color: white; width: 70px;">รวม</th>
                             </tr>
                         </thead>
-                        <tbody>${rowsHTML}</tbody>
+                        <tbody>
+                            ${rowsHTML}
+                            <tr>
+                                <td style="padding: 7px 8px; border: 1px solid #cbd5e1; font-weight: 700; background: #eef2ff; color: #312e81; text-align: left;">รวมทั้งหมด</td>
+                                ${colorGrandTotals}
+                                <td style="padding: 7px 8px; border: 1px solid #cbd5e1; text-align: center; font-weight: 700; background: #4338ca; color: white;">${summ.totalQty}</td>
+                            </tr>
+                        </tbody>
                     </table>
                 </div>`;
         } else {
@@ -2911,6 +3450,22 @@ async function generateDetailedSummaryPDF(filterType = 'all') {
                 </div>`;
         }
     });
+
+    if (totalSponsor > 0) {
+        sectionsHTML += `
+            <div style="margin-bottom: 12px; page-break-inside: avoid; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;">
+                <div style="font-size: 14px; font-weight: 700; color: #065f46;">เงินสนับสนุนกิจกรรม</div>
+                <div style="font-size: 18px; font-weight: 700; color: #047857;">+${totalSponsor.toLocaleString()} <span style="font-size: 12px; font-weight: 500;">บาท</span></div>
+            </div>`;
+    }
+
+    if (totalOverallRevenue > 0) {
+        sectionsHTML += `
+            <div style="margin-top: 14px; page-break-inside: avoid; background: #eef2ff; border: 2px solid #4338ca; border-radius: 8px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;">
+                <div style="font-size: 14px; font-weight: 700; color: #312e81;">ยอดรวมทั้งสิ้น (${filtered.length} รายการจอง)</div>
+                <div style="font-size: 20px; font-weight: 700; color: #4338ca;">${totalOverallRevenue.toLocaleString()} <span style="font-size: 12px; font-weight: 500;">บาท</span></div>
+            </div>`;
+    }
 
     const eventDisplayName = (window.activeEvent && window.activeEvent.name) || CONFIG.EVENT_NAME;
 
@@ -3054,6 +3609,8 @@ async function createNewEvent() {
             copyFromEventId: copyActs && window.activeEvent ? window.activeEvent.id : null
         });
 
+        if (handleAdminAuthError(result)) return;
+
         if (result.isOk) {
             showToast(`สร้าง Event "${name}" สำเร็จ`, 'success');
             document.getElementById('createEventForm')?.classList.add('hidden');
@@ -3081,6 +3638,8 @@ async function switchActiveEvent(eventId) {
     showLoading(true);
     try {
         const result = await ApiClient.switchActiveEvent(eventId);
+        if (handleAdminAuthError(result)) return;
+
         if (result.isOk) {
             showToast(`เปลี่ยนเป็น Event "${eventId}" สำเร็จ`, 'success');
             await reloadAfterEventChange();
@@ -3267,20 +3826,29 @@ async function saveAllSettings(event) {
     showLoading(true);
 
     try {
-        await ApiClient.updateSettings({
+        const settingsRes = await ApiClient.updateSettings({
             EVENT_NAME: eventNameVal,
             IS_BOOKING_OPEN: isOpenChecked ? 'true' : 'false'
         });
-
-        await ApiClient.updateEventStatus(currentEventId, newStatus, eventNameVal);
-        const actResult = await ApiClient.updateActivities(currentEventId, activities);
-
-        if (actResult.isOk) {
-            showToast('บันทึกการตั้งค่าสำเร็จ', 'success');
-            await reloadAfterEventChange();
-        } else {
-            showToast('เกิดข้อผิดพลาด: ' + (actResult.error || 'Unknown'), 'error');
+        if (handleAdminAuthError(settingsRes)) return;
+        if (!settingsRes || !settingsRes.isOk) {
+            throw new Error((settingsRes && settingsRes.error) || 'บันทึก Settings ไม่สำเร็จ');
         }
+
+        const eventRes = await ApiClient.updateEventStatus(currentEventId, newStatus, eventNameVal);
+        if (handleAdminAuthError(eventRes)) return;
+        if (!eventRes || !eventRes.isOk) {
+            throw new Error((eventRes && eventRes.error) || 'อัปเดตสถานะ Event ไม่สำเร็จ');
+        }
+
+        const actResult = await ApiClient.updateActivities(currentEventId, activities);
+        if (handleAdminAuthError(actResult)) return;
+        if (!actResult || !actResult.isOk) {
+            throw new Error((actResult && actResult.error) || 'บันทึกรายการกิจกรรมไม่สำเร็จ');
+        }
+
+        showToast('บันทึกการตั้งค่าสำเร็จ', 'success');
+        await reloadAfterEventChange();
     } catch (error) {
         showToast('เกิดข้อผิดพลาด: ' + error.message, 'error');
     } finally {
@@ -3317,6 +3885,7 @@ document.addEventListener('keydown', (e) => {
             const el = document.getElementById(id);
             if (el && !el.classList.contains('hidden')) {
                 if (id === 'paymentDetailModal') closePaymentModal();
+                else if (id === 'securityModal') closeSecurityModal();
                 else el.classList.add('hidden');
                 break;
             }
@@ -3329,6 +3898,7 @@ document.addEventListener('click', (e) => {
     if (!backdrop || !backdrop.classList || !backdrop.classList.contains('modal-backdrop')) return;
     if (backdrop.dataset.closeOnBackdrop === 'false') return;
     if (backdrop.id === 'paymentDetailModal') closePaymentModal();
+    else if (backdrop.id === 'securityModal') closeSecurityModal();
     else if (backdrop.id === 'imageGalleryModal') closeGallery();
     else backdrop.classList.add('hidden');
 });

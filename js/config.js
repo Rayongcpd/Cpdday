@@ -4,7 +4,7 @@ const CONFIG = {
     API_URL: 'https://script.google.com/macros/s/AKfycbwR1HhueoocKa149fE8smYYlXuh_RE9fcvUltSxMagrORHP39CLA9bTlCRn3BzUvNYe/exec',
 
     // App Metadata
-    APP_VERSION: '2.0.0',
+    APP_VERSION: '2.5.0',
     SYSTEM_TITLE: 'ระบบจัดการงานวันสหกรณ์แห่งชาติ',
     EVENT_NAME: 'งานวันสหกรณ์แห่งชาติ',
 

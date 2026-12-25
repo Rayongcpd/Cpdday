@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'cpdday-shell-v2.4.1';
+const CACHE_VERSION = 'cpdday-shell-v2.5.0';
 
 const CORE_ASSETS = [
     './',
@@ -20,7 +20,6 @@ self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_VERSION)
             .then((cache) => cache.addAll(CORE_ASSETS))
-            .then(() => self.skipWaiting())
     );
 });
 
@@ -71,7 +70,23 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Static assets (same-origin & CDN fonts/scripts): Stale-While-Revalidate (ignore query params for offline cache hit)
+    // Same-origin JS and CSS: Network-First so versioned scripts/styles always match index.html
+    if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css')) {
+        event.respondWith(
+            fetch(request)
+                .then((response) => {
+                    if (response && response.ok) {
+                        const copy = response.clone();
+                        caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
+                    }
+                    return response;
+                })
+                .catch(() => caches.match(request, { ignoreSearch: true }))
+        );
+        return;
+    }
+
+    // Other static assets (icons, manifest): Stale-While-Revalidate
     event.respondWith(
         caches.match(request, { ignoreSearch: true }).then((cached) => {
             const networkFetch = fetch(request)
